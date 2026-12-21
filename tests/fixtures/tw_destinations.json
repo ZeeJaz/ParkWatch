@@ -1,0 +1,112 @@
+{
+ "destinations": [
+  {
+   "id": "21776b5a-1444-4924-8ab2-6c66d9219628",
+   "name": "Efteling",
+   "slug": "eftelingresort",
+   "externalId": "eftelingresort",
+   "parks": [
+    {
+     "id": "30713cf6-69a9-47c9-a505-52bb965f01be",
+     "name": "Efteling"
+    }
+   ]
+  },
+  {
+   "id": "85e3b542-af91-4f8a-8d28-445868a7c8fd",
+   "name": "Europa-Park",
+   "slug": "europapark",
+   "externalId": "europapark",
+   "parks": [
+    {
+     "id": "1e5d9bac-1ef7-4f8f-b0a3-28cc6ff860f5",
+     "name": "Traumatica"
+    },
+    {
+     "id": "58392c29-d79d-49e4-9c35-0100d417d24e",
+     "name": "Rulantica"
+    },
+    {
+     "id": "639738d3-9574-4f60-ab5b-4c392901320b",
+     "name": "Europa-Park"
+    }
+   ]
+  },
+  {
+   "id": "e8d0207f-da8a-4048-bec8-117aa946b2c2",
+   "name": "Disneyland Paris",
+   "slug": "dlp",
+   "externalId": "dlp",
+   "parks": [
+    {
+     "id": "ca888437-ebb4-4d50-aed2-d227f7096968",
+     "name": "Disney Adventure World"
+    },
+    {
+     "id": "dae968d5-630d-4719-8b06-3d107e944401",
+     "name": "Disneyland Park"
+    }
+   ]
+  },
+  {
+   "id": "97501356-1021-4bb7-9a90-2f3fc96b435d",
+   "name": "LEGOLAND Billund",
+   "slug": "legolandbillundresort",
+   "externalId": "legolandbillundresort",
+   "parks": [
+    {
+     "id": "99e7087b-951a-4322-84a8-572f26bc324d",
+     "name": "LEGOLAND Billund"
+    }
+   ]
+  },
+  {
+   "id": "7c48a21b-221c-42f8-8339-6334c5f2fb12",
+   "name": "LEGOLAND Windsor",
+   "slug": "legolandwindsorresort",
+   "externalId": "legolandwindsorresort",
+   "parks": [
+    {
+     "id": "a4f71074-e616-4de4-9278-72fdecbdc995",
+     "name": "LEGOLAND Windsor"
+    }
+   ]
+  },
+  {
+   "id": "6cc48df2-f126-4f28-905d-b4c2c15765f2",
+   "name": "Parc Asterix",
+   "slug": "parcasterix",
+   "externalId": "parcasterix",
+   "parks": [
+    {
+     "id": "9e938687-fd99-46f3-986a-1878210378f8",
+     "name": "Parc Asterix"
+    }
+   ]
+  },
+  {
+   "id": "818f544a-38db-4255-b5db-6bf2cb39b7b3",
+   "name": "Thorpe Park",
+   "slug": "thorpeparkresort",
+   "externalId": "thorpeparkresort",
+   "parks": [
+    {
+     "id": "b08d9272-d070-4580-9fcd-375270b191a7",
+     "name": "Thorpe Park"
+    }
+   ]
+  },
+  {
+   "id": "c11ad942-8f5d-4642-862c-30d8b7a414e3",
+   "name": "Attractiepark Toverland",
+   "slug": "toverlandresort",
+   "externalId": "toverlandresort",
+   "parks": [
+    {
+     "id": "f4bd1a23-44f0-444b-a91c-8d24f6ec5b1f",
+     "name": "Attractiepark Toverland"
+    }
+   ]
+  }
+ ]
+}

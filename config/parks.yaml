@@ -1,0 +1,202 @@
+# Parks in scope for the European Parks Operations Index (MVP list, approved at Gate 0, 2026-12-21).
+#
+# Generated from the live Queue-Times and ThemeParks.wiki park lists on 2026-12-21 using the same
+# matching as `ops-index discover`; see docs/coverage.md. Edit by hand only with a reason in an ADR.
+#
+# Fields
+#   key             internal park_id used in raw/ paths and all tables (PLAN §5.1). Never change once data exists.
+#   queue_times_id  Queue-Times park id (int)
+#   themeparks_wiki_id  ThemeParks.wiki park entity id
+#   timezone        IANA zone, used for operating windows and local-time analysis (store UTC, analyse local)
+#   latitude/longitude  as published by Queue-Times; used for Open-Meteo in M2.4
+#   winter_ops      as stated in PLAN.md §7. NOT verified by data.
+#   season          deliberately null: opening dates are not sourced yet, and are not to be guessed.
+#                   Fill in from an official source or the ThemeParks.wiki schedule (M1.5).
+
+parks:
+  - key: thorpe_park
+    name: "Thorpe Park"
+    country: UK
+    queue_times_id: 2
+    themeparks_wiki_id: b08d9272-d070-4580-9fcd-375270b191a7
+    timezone: Europe/London
+    latitude: 51.4039456
+    longitude: -0.5143332
+    winter_ops: No
+    season: null
+
+  - key: alton_towers
+    name: "Alton Towers"
+    country: UK
+    queue_times_id: 1
+    themeparks_wiki_id: 0d8ea921-37b1-4a9a-b8ef-5b45afea847b
+    timezone: Europe/London
+    latitude: 52.9874651
+    longitude: -1.8864769
+    winter_ops: No
+    season: null
+
+  - key: chessington
+    name: "Chessington World of Adventures"
+    country: UK
+    queue_times_id: 3
+    themeparks_wiki_id: ae959d1f-9fcc-4aab-8063-71e641fa57f4
+    timezone: Europe/London
+    latitude: 51.3478981
+    longitude: -0.3173283
+    winter_ops: No
+    season: null
+
+  - key: legoland_windsor
+    name: "Legoland Windsor"
+    country: UK
+    queue_times_id: 27
+    themeparks_wiki_id: a4f71074-e616-4de4-9278-72fdecbdc995
+    timezone: Europe/London
+    latitude: 51.4634423
+    longitude: -0.649915
+    winter_ops: No
+    season: null
+
+  - key: paultons_park
+    name: "Paultons Park"
+    country: UK
+    queue_times_id: 49
+    themeparks_wiki_id: 6535c36f-ea51-4156-824e-f304b27fb1f6
+    timezone: Europe/London
+    latitude: 50.948542
+    longitude: -1.552557
+    winter_ops: No
+    season: null
+
+  - key: blackpool_pleasure_beach
+    name: "Blackpool Pleasure Beach"
+    country: UK
+    queue_times_id: 273
+    themeparks_wiki_id: 3782a489-b9ca-428f-8bb5-4de4fc38d815
+    timezone: Europe/London
+    latitude: 53.790278
+    longitude: -3.055556
+    winter_ops: No
+    season: null
+
+  - key: disneyland_paris
+    name: "Disneyland Park"
+    country: FR
+    queue_times_id: 4
+    themeparks_wiki_id: dae968d5-630d-4719-8b06-3d107e944401
+    timezone: Europe/Paris
+    latitude: 48.8722344
+    longitude: 2.7758079
+    winter_ops: Yes
+    season: null
+
+  - key: disney_adventure_world
+    name: "Disney Adventure World"
+    country: FR
+    queue_times_id: 28
+    themeparks_wiki_id: ca888437-ebb4-4d50-aed2-d227f7096968
+    timezone: Europe/Paris
+    latitude: 48.8673
+    longitude: 2.779008
+    winter_ops: Yes
+    season: null
+
+  - key: parc_asterix
+    name: "Parc Astérix"
+    country: FR
+    queue_times_id: 9
+    themeparks_wiki_id: 9e938687-fd99-46f3-986a-1878210378f8
+    timezone: Europe/Paris
+    latitude: 49.1341839
+    longitude: 2.5712301
+    winter_ops: Partial
+    season: null
+
+  - key: efteling
+    name: "Efteling"
+    country: NL
+    queue_times_id: 160
+    themeparks_wiki_id: 30713cf6-69a9-47c9-a505-52bb965f01be
+    timezone: Europe/Amsterdam  # override: Queue-Times lists Europe/Berlin (same offset and DST rules)
+    latitude: 51.650278
+    longitude: 5.048056
+    winter_ops: Yes
+    season: null
+
+  - key: phantasialand
+    name: "Phantasialand"
+    country: DE
+    queue_times_id: 56
+    themeparks_wiki_id: abb67808-61e3-49ef-996c-1b97ed64fac6
+    timezone: Europe/Berlin
+    latitude: 50.8
+    longitude: 6.879444
+    winter_ops: Yes
+    season: null
+
+  - key: europa_park
+    name: "Europa-Park"
+    country: DE
+    queue_times_id: 51
+    themeparks_wiki_id: 639738d3-9574-4f60-ab5b-4c392901320b
+    timezone: Europe/Berlin
+    latitude: 48.268333
+    longitude: 7.720833
+    winter_ops: Yes
+    season: null
+
+  - key: heide_park
+    name: "Heide Park"
+    country: DE
+    queue_times_id: 25
+    themeparks_wiki_id: 66e12a41-3a09-40cd-8f55-8d335d9d7d93
+    timezone: Europe/Berlin
+    latitude: 53.0236683
+    longitude: 9.8781907
+    winter_ops: No
+    season: null
+
+  - key: portaventura_park
+    name: "PortAventura Park"
+    country: ES
+    queue_times_id: 19
+    themeparks_wiki_id: 32608bdc-b3fa-478e-a8c0-9dde197a4212
+    timezone: Europe/Madrid
+    latitude: 41.0878286
+    longitude: 1.1572475
+    winter_ops: Partial
+    season: null
+
+  - key: liseberg
+    name: "Liseberg"
+    country: SE
+    queue_times_id: 11
+    themeparks_wiki_id: 93142d7e-024a-4877-9c72-f8e904a37c0c
+    timezone: Europe/Stockholm
+    latitude: 57.6952191
+    longitude: 11.9924641
+    winter_ops: Christmas
+    season: null
+
+  - key: gardaland
+    name: "Gardaland"
+    country: IT
+    queue_times_id: 12
+    themeparks_wiki_id: 043211c0-76f2-4456-89f8-4001be01018d
+    timezone: Europe/Rome
+    latitude: 45.4550142
+    longitude: 10.7137527
+    winter_ops: Partial
+    season: null
+
+  - key: toverland
+    name: "Toverland"
+    country: NL
+    queue_times_id: 305
+    themeparks_wiki_id: f4bd1a23-44f0-444b-a91c-8d24f6ec5b1f
+    timezone: Europe/Amsterdam
+    latitude: 51.396
+    longitude: 5.986
+    winter_ops: Partial
+    season: null

@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+dist/
+*.egg-info/
+
+# Local agent settings: .claude/settings.json can hold gateway tokens. Never commit it.
+.claude/
+
+# Secrets and local env
+.env
+.env.*
+!.env.example
+
+# Raw data must never be committed (AGENTS.md: aggregates only)
+/data/
+/raw/
+*.jsonl
+*.jsonl.gz
+*.parquet
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Site
+site/node_modules/
+site/dist/
+site/.astro/
+
+.DS_Store
