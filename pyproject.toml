@@ -1,10 +1,13 @@
 [project]
 name = "ops-index"
 version = "0.1.0"
-description = "European Parks Operations Index: collector, metrics engine and site data export"
+description = "ParkWatch: collector, metrics engine and site data export"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "boto3>=1.45.5",
+    "pyyaml>=6.0.5",
+]
 
 [project.scripts]
 ops-index = "ops_index.cli:main"
@@ -15,6 +18,7 @@ dev = [
     "pre-commit>=4.0",
     "pytest>=8.3",
     "ruff>=0.8",
+    "types-pyyaml>=6.0.12.20261220",
 ]
 
 [build-system]
