@@ -1,4 +1,4 @@
-# European Parks Operations Index: End-to-End Build Plan
+# ParkWatch: End-to-End Build Plan
 
 Version 1.0, 21 December 2026. Owner: you (human). Builder: a coding agent working under your direction.
 
@@ -8,7 +8,7 @@ This document is written for two readers. The coding agent should follow the **A
 
 ## 1. What we're building and why
 
-The European Parks Operations Index is a branded, independent publication that measures how well UK and European theme parks *run*. It covers ride availability, unplanned downtime, wait-time patterns and how those change with season, weather and operating decisions. It's published as a website with a methodology page, park profiles, a league table and periodic reports, with LinkedIn as the main distribution channel.
+ParkWatch is a branded, independent publication that measures how well UK and European theme parks *run*. It covers ride availability, unplanned downtime, wait-time patterns and how those change with season, weather and operating decisions. It's published as a website with a methodology page, park profiles, a league table and periodic reports, with LinkedIn as the main distribution channel.
 
 Phase 2 adds the **Design-Day Capacity Toolkit**. This is an interactive version of the planning method feasibility consultants use to size a park, calibrated with the operations data from Phase 1.
 
@@ -99,7 +99,7 @@ Commit gzipped daily files to an orphan `data` branch in the same repo. It's sim
 ## 4. Repository layout
 
 ```
-parks-ops-index/
+ParkWatch/
 ├── AGENTS.md                  # standing rules for the coding agent
 ├── README.md
 ├── pyproject.toml
@@ -463,7 +463,7 @@ In heavier weeks (M3 and M5) you'll be at the top of your 2–4 hour budget. If 
 ### Kickoff prompt (paste to the coding agent for M0)
 
 ```
-You are building the European Parks Operations Index. Read PLAN.md and AGENTS.md
+You are building ParkWatch. Read PLAN.md and AGENTS.md
 in full before doing anything. Then execute milestone M0, agent tasks M0.1–M0.3
 only. Work on a branch, open a PR, and finish with a Gate 0 summary: what you
 built, the coverage matrix, any parks you could not match, and the decisions I

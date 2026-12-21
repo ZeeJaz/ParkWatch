@@ -1,6 +1,6 @@
 # AGENTS.md: Standing rules for the coding agent
 
-You are building the **European Parks Operations Index** (see `PLAN.md`). These rules apply to every session.
+You are building **ParkWatch** (see `PLAN.md`). These rules apply to every session.
 
 ## Workflow
 1. Read `PLAN.md` and this file before starting. Work only on the milestone and tasks the human names.

@@ -1,6 +1,6 @@
-# European Parks Operations Index
+# ParkWatch
 
-An independent publication measuring how well UK and European theme parks run, built from public posted-wait data. Roadmap: [PLAN.md](PLAN.md). Standing rules for contributors and agents: [CLAUDE.md](CLAUDE.md).
+ParkWatch ([parkwatch.app](https://parkwatch.app)) is an independent publication measuring how well UK and European theme parks run, built from public posted-wait data. Not affiliated with any park operator. Roadmap: [PLAN.md](PLAN.md). Standing rules for contributors and agents: [CLAUDE.md](CLAUDE.md).
 
 **Status:** Milestone 0 (foundations). No collector yet.
 

@@ -1,4 +1,4 @@
-# Parks in scope for the European Parks Operations Index (MVP list, approved at Gate 0, 2026-12-21).
+# Parks in scope for the ParkWatch (MVP list, approved at Gate 0, 2026-12-21).
 #
 # Generated from the live Queue-Times and ThemeParks.wiki park lists on 2026-12-21 using the same
 # matching as `ops-index discover`; see docs/coverage.md. Edit by hand only with a reason in an ADR.
