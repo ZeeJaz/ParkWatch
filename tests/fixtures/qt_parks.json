@@ -1,0 +1,122 @@
+[
+ {
+  "id": 15,
+  "name": "Compagnie des Alpes",
+  "parks": [
+   {
+    "id": 9,
+    "name": "Parc Astérix",
+    "country": "France",
+    "continent": "Europe",
+    "latitude": "49.1341839",
+    "longitude": "2.5712301",
+    "timezone": "Europe/Paris"
+   }
+  ]
+ },
+ {
+  "id": 17,
+  "name": "Europa-Park",
+  "parks": [
+   {
+    "id": 51,
+    "name": "Europa-Park",
+    "country": "Germany",
+    "continent": "Europe",
+    "latitude": "48.268333",
+    "longitude": "7.720833",
+    "timezone": "Europe/Berlin"
+   },
+   {
+    "id": 309,
+    "name": "Rulantica",
+    "country": "Germany",
+    "continent": "Europe",
+    "latitude": "48.26082436",
+    "longitude": "7.7400571",
+    "timezone": "Europe/Berlin"
+   }
+  ]
+ },
+ {
+  "id": 6,
+  "name": "Merlin Entertainments",
+  "parks": [
+   {
+    "id": 52,
+    "name": "Legoland Billund",
+    "country": "Denmark",
+    "continent": "Europe",
+    "latitude": "55.735556",
+    "longitude": "9.126111",
+    "timezone": "Europe/Copenhagen"
+   },
+   {
+    "id": 27,
+    "name": "Legoland Windsor",
+    "country": "England",
+    "continent": "Europe",
+    "latitude": "51.4634423",
+    "longitude": "-0.649915",
+    "timezone": "Europe/London"
+   },
+   {
+    "id": 2,
+    "name": "Thorpe Park",
+    "country": "England",
+    "continent": "Europe",
+    "latitude": "51.4039456",
+    "longitude": "-0.5143332",
+    "timezone": "Europe/London"
+   }
+  ]
+ },
+ {
+  "id": 9,
+  "name": "Other",
+  "parks": [
+   {
+    "id": 160,
+    "name": "Efteling",
+    "country": "Netherlands",
+    "continent": "Europe",
+    "latitude": "51.650278",
+    "longitude": "5.048056",
+    "timezone": "Europe/Berlin"
+   },
+   {
+    "id": 305,
+    "name": "Toverland",
+    "country": "Netherlands",
+    "continent": "Europe",
+    "latitude": "51.396",
+    "longitude": "5.986",
+    "timezone": "Europe/Amsterdam"
+   }
+  ]
+ },
+ {
+  "id": 2,
+  "name": "Walt Disney Attractions",
+  "parks": [
+   {
+    "id": 28,
+    "name": "Disney Adventure World Paris",
+    "country": "France",
+    "continent": "Europe",
+    "latitude": "48.8673",
+    "longitude": "2.779008",
+    "timezone": "Europe/Paris"
+   },
+   {
+    "id": 4,
+    "name": "Disneyland Park Paris",
+    "country": "France",
+    "continent": "Europe",
+    "latitude": "48.8722344",
+    "longitude": "2.7758079",
+    "timezone": "Europe/Paris"
+   }
+  ]
+ }
+]

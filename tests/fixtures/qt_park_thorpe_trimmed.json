@@ -1,0 +1,59 @@
+{
+ "lands": [
+  {
+   "id": 278,
+   "name": "Coasters",
+   "rides": [
+    {
+     "id": 96,
+     "name": "Colossus",
+     "is_open": false,
+     "wait_time": 0,
+     "last_updated": "2026-12-21T14:10:04.000Z"
+    },
+    {
+     "id": 13079,
+     "name": "Hyperia",
+     "is_open": false,
+     "wait_time": 0,
+     "last_updated": "2026-12-21T14:10:04.000Z"
+    },
+    {
+     "id": 88,
+     "name": "Nemesis Inferno",
+     "is_open": false,
+     "wait_time": 0,
+     "last_updated": "2026-12-21T14:10:04.000Z"
+    }
+   ]
+  },
+  {
+   "id": 280,
+   "name": "Family rides",
+   "rides": [
+    {
+     "id": 3884,
+     "name": "Big Easy Bumpers",
+     "is_open": false,
+     "wait_time": 0,
+     "last_updated": "2026-12-21T14:10:04.000Z"
+    },
+    {
+     "id": 108,
+     "name": "Depth Charge",
+     "is_open": false,
+     "wait_time": 0,
+     "last_updated": "2026-12-21T14:10:04.000Z"
+    },
+    {
+     "id": 95,
+     "name": "Dobble Tea Party",
+     "is_open": false,
+     "wait_time": 0,
+     "last_updated": "2026-12-21T14:10:04.000Z"
+    }
+   ]
+  }
+ ],
+ "rides": []
+}

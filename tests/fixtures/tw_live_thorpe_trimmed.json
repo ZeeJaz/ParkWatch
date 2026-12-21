@@ -1,0 +1,65 @@
+{
+ "id": "b08d9272-d070-4580-9fcd-375270b191a7",
+ "name": "Thorpe Park",
+ "entityType": "PARK",
+ "timezone": "Europe/London",
+ "liveData": [
+  {
+   "id": "0e2fb61c-6431-43a3-8d1f-9c581cabf0ba",
+   "name": "Depth Charge",
+   "entityType": "ATTRACTION",
+   "parkId": "b08d9272-d070-4580-9fcd-375270b191a7",
+   "externalId": "3906",
+   "queue": {
+    "STANDBY": {}
+   },
+   "status": "CLOSED",
+   "lastUpdated": "2026-11-08T14:01:29.265Z"
+  },
+  {
+   "id": "0faaed74-b3d8-48ee-9d82-736c12988e44",
+   "name": "The Veggie Box",
+   "entityType": "RESTAURANT",
+   "parkId": "b08d9272-d070-4580-9fcd-375270b191a7",
+   "externalId": "8509",
+   "status": "CLOSED",
+   "lastUpdated": "2026-11-09T00:02:38.458Z"
+  },
+  {
+   "id": "17d0db39-7488-48f4-8967-161091dbde0f",
+   "name": "Tacotaria",
+   "entityType": "RESTAURANT",
+   "parkId": "b08d9272-d070-4580-9fcd-375270b191a7",
+   "externalId": "21597",
+   "status": "CLOSED",
+   "lastUpdated": "2026-11-09T00:02:38.551Z"
+  },
+  {
+   "id": "1e527a3b-30f4-4528-8f2a-735996e1c567",
+   "name": "Thorpe Perk Express (Hotel)",
+   "entityType": "RESTAURANT",
+   "parkId": "b08d9272-d070-4580-9fcd-375270b191a7",
+   "externalId": "3888",
+   "status": "CLOSED",
+   "lastUpdated": "2026-07-10T14:25:27.899Z"
+  },
+  {
+   "id": "30098b94-3f96-4e35-b979-8ac6004244e6",
+   "name": "Q-line Kiosk (Nemesis Inferno)",
+   "entityType": "RESTAURANT",
+   "parkId": "b08d9272-d070-4580-9fcd-375270b191a7",
+   "externalId": "3849",
+   "status": "CLOSED",
+   "lastUpdated": "2026-07-10T14:25:27.851Z"
+  },
+  {
+   "id": "35c5f981-323a-4501-a8f3-80b0618bdd87",
+   "name": "Boulevard Bites",
+   "entityType": "RESTAURANT",
+   "parkId": "b08d9272-d070-4580-9fcd-375270b191a7",
+   "externalId": "7034",
+   "status": "CLOSED",
+   "lastUpdated": "2026-11-09T00:02:38.446Z"
+  }
+ ]
+}
