@@ -30,6 +30,8 @@
 | May derived metrics be published? | Yes, provided the data is "an input to your product, not the product itself" (verify your league table framing) | https://themeparks.wiki/terms |
 | May raw data be redistributed? (assume no) | No — may not pass data on as an API, feed, file, or bulk download ("Commercial with attribution, no resale") | https://themeparks.wiki/terms & https://themeparks.wiki/pricing |
 
+**Status (2026-12-21):** an email with these questions was sent to Queue-Times from hello@parkwatch.app. No reply yet. Proceeding on the documented terms, see `docs/decisions/003-queue-times-terms-and-m0-close.md`. Record any reply here.
+
 ## Open-Meteo
 
 Not needed until M2.4. Check the terms and attribution then.
