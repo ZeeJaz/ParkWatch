@@ -321,7 +321,7 @@ class SourceUnreachable(RuntimeError):
 
 def user_agent(contact: str | None) -> str:
     who = contact if contact else "contact email not configured; set CONTACT_EMAIL"
-    return f"EuropeanParksOpsIndex/{__version__} (independent research; {who})"
+    return f"ParkWatch/{__version__} (independent research; {who})"
 
 
 class HttpClient:

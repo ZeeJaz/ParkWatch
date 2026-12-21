@@ -15,7 +15,7 @@ from ops_index import __version__
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ops-index",
-        description="European Parks Operations Index tooling.",
+        description="ParkWatch tooling.",
     )
     parser.add_argument("--version", action="version", version=f"ops-index {__version__}")
     sub = parser.add_subparsers(dest="command", metavar="<command>")
