@@ -23,7 +23,13 @@ MAX_RETRIES = 3
 
 
 class SourceUnreachable(RuntimeError):
-    pass
+    """The source could not be reached or gave a failing answer (timeout, connection error,
+    429/5xx after retries, or a rejected request)."""
+
+
+class SourceRejected(SourceUnreachable):
+    """A permanent 4xx answer (404, 403...). It says something about this one URL, not about the
+    source being down, so the collector's circuit breaker does not count it."""
 
 
 def user_agent(contact: str | None) -> str:
@@ -68,7 +74,7 @@ class HttpClient:
                 last_err = e
                 if e.code == 429 or e.code >= 500:
                     continue
-                raise SourceUnreachable(f"{url}: HTTP {e.code}") from e
+                raise SourceRejected(f"{url}: HTTP {e.code}") from e
             except (urllib.error.URLError, TimeoutError) as e:
                 last_err = e
                 continue

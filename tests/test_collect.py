@@ -14,7 +14,7 @@ from moto import mock_aws
 from ops_index import collect_cli
 from ops_index.collect import run_collect
 from ops_index.config import Park
-from ops_index.http import HttpClient
+from ops_index.http import HttpClient, SourceUnreachable
 from ops_index.sources import ALL_SOURCES, QUEUE_TIMES, THEMEPARKS_WIKI
 from ops_index.storage import Storage
 
@@ -294,3 +294,165 @@ def test_command_reports_bad_config(
     bad.write_text("parks: []")
     assert collect_cli.run_collect_command(bad, dry_run=True) == 2
     assert "parks" in capsys.readouterr().out
+
+
+# ------------------------------ operating window, breaker, deadline ------------------------------
+def test_parks_outside_their_window_are_not_polled() -> None:
+    """17:44 UTC is 17:44 in London (in window) and 18:44 in Paris (in window); at 03:00 UTC both
+    are out, so no requests may be made at all and the run still succeeds."""
+    from ops_index.schedule import default_window
+
+    router = Router(routes_for(DLP, OTHER))
+    client, _ = make_client(router)
+    night = datetime(2026, 12, 21, 3, 3, tzinfo=UTC)
+    summary = run_collect(
+        [DLP, OTHER], ALL_SOURCES, client, None, now=night, clock=clock, window=default_window
+    )
+    assert router.calls == [] and summary.results == []
+    assert summary.outside_window == ["disneyland_paris", "other_park"]
+    assert summary.exit_code == 0
+    assert "2 outside window" in summary.render()
+
+
+def test_window_is_per_park_in_local_time() -> None:
+    """At 22:37 UTC in winter Paris is 23:37 (out) but a London park is 22:37 (in)."""
+    from ops_index.schedule import default_window
+
+    london = Park(
+        "london_park",
+        "L",
+        "UK",
+        98,
+        "22222222-2222-2222-2222-222222222222",
+        "Europe/London",
+        51.0,
+        0.0,
+        "No",
+    )
+    router = Router(routes_for(DLP, london))
+    client, _ = make_client(router)
+    when = datetime(2026, 12, 21, 22, 37, tzinfo=UTC)
+    summary = run_collect(
+        [DLP, london], ALL_SOURCES, client, None, now=when, clock=clock, window=default_window
+    )
+    assert [r.park_id for r in summary.results] == ["london_park"]
+    assert summary.outside_window == ["disneyland_paris"]
+    assert len(router.calls) == 2
+
+
+def test_ignore_window_polls_everything() -> None:
+    router = Router(routes_for(DLP))
+    client, _ = make_client(router)
+    night = datetime(2026, 12, 21, 3, 3, tzinfo=UTC)
+    summary = run_collect(
+        [DLP], ALL_SOURCES, client, None, now=night, clock=clock, window=lambda _p, _s: True
+    )
+    assert len(router.calls) == 2 and summary.exit_code == 0
+
+
+def many_parks(n: int) -> list[Park]:
+    return [park(f"park_{i}", 100 + i, f"{i:08d}-0000-0000-0000-000000000000") for i in range(n)]
+
+
+def test_dead_source_trips_the_breaker_after_three_parks() -> None:
+    """Queue-Times is down for every park. After 3 consecutive unreachable parks it is skipped for
+    the rest of the run, so only 3 x 4 attempts are spent on it, while ThemeParks.wiki is still
+    polled for all 10 parks and every park is still stored from the working source."""
+    parks = many_parks(10)
+    routes = routes_for(*parks)
+    for p in parks:
+        routes[QUEUE_TIMES.url(p)] = urllib.error.URLError("connection refused")
+    router = Router(routes)
+    client, _ = make_client(router)
+    summary = run_collect(
+        parks, ALL_SOURCES, client, None, now=NOW, clock=clock, window=lambda _p, _s: True
+    )
+    qt_calls = [c for c in router.calls if "queue-times" in c]
+    tw_calls = [c for c in router.calls if "themeparks" in c]
+    assert len(qt_calls) == 3 * 4  # 3 parks x (1 try + 3 retries), then the breaker opens
+    assert len(tw_calls) == 10
+    assert len(summary.parks_ok) == 10 and summary.exit_code == 0
+    assert "skipped: source unreachable" in summary.results[9].errors["queue_times"]
+
+
+def test_breaker_resets_after_a_success() -> None:
+    """Down, down, OK, down, down: never three in a row, so the breaker never opens."""
+    parks = many_parks(5)
+    routes = routes_for(*parks)
+    for i in (0, 1, 3, 4):
+        routes[QUEUE_TIMES.url(parks[i])] = urllib.error.URLError("down")
+    router = Router(routes)
+    client, _ = make_client(router)
+    run_collect(parks, ALL_SOURCES, client, None, now=NOW, clock=clock, window=lambda _p, _s: True)
+    assert len([c for c in router.calls if "queue-times" in c]) == 4 * 4 + 1
+
+
+def test_park_specific_errors_do_not_trip_the_breaker() -> None:
+    """404s and parse failures are about one park, not the source, so 6 of them must not open it."""
+    parks = many_parks(8)
+    routes = routes_for(*parks)
+    for p in parks[:6]:
+        routes[QUEUE_TIMES.url(p)] = http_error(404)
+    router = Router(routes)
+    client, _ = make_client(router)
+    summary = run_collect(
+        parks, ALL_SOURCES, client, None, now=NOW, clock=clock, window=lambda _p, _s: True
+    )
+    assert len([c for c in router.calls if "queue-times" in c]) == 8  # all still attempted
+    assert len(summary.parks_ok) == 8
+
+
+def test_deadline_stops_new_requests_and_still_reports() -> None:
+    """Fake clock: each request advances time 100s. With a 250s deadline the first 3 requests
+    run, then the rest are recorded as skipped and the summary is still returned."""
+    parks = many_parks(6)
+    router = Router(routes_for(*parks))
+    ticks = {"t": 0.0}
+
+    def monotonic() -> float:
+        return ticks["t"]
+
+    class SlowRouter(Router):
+        def __call__(self, req: Any, timeout: float) -> FakeResp:
+            ticks["t"] += 100.0
+            return super().__call__(req, timeout)
+
+    slow = SlowRouter(routes_for(*parks))
+    client = HttpClient("UA", lambda _s: None, slow)
+    summary = run_collect(
+        parks,
+        ALL_SOURCES,
+        client,
+        None,
+        now=NOW,
+        clock=clock,
+        window=lambda _p, _s: True,
+        monotonic=monotonic,
+        deadline_s=250.0,
+    )
+    assert len(slow.calls) == 3
+    assert len(summary.results) == 6  # every park is still listed
+    assert "run deadline exceeded" in summary.results[5].errors["queue_times"]
+    assert router.calls == []
+
+
+def test_all_polled_parks_failing_is_nonzero_even_with_some_outside_window() -> None:
+    routes = routes_for(DLP)
+    routes[QUEUE_TIMES.url(DLP)] = http_error(404)
+    routes[THEMEPARKS_WIKI.url(DLP)] = http_error(404)
+    client, _ = make_client(Router(routes))
+    far = park("far_park", 5, "55555555-5555-5555-5555-555555555555")
+    summary = run_collect(
+        [DLP, far],
+        ALL_SOURCES,
+        client,
+        None,
+        now=NOW,
+        clock=clock,
+        window=lambda p, _s: p.key == "disneyland_paris",
+    )
+    assert summary.exit_code == 1 and summary.outside_window == ["far_park"]
+
+
+def test_unreachable_import_is_the_circuit_breaker_signal() -> None:
+    assert issubclass(SourceUnreachable, RuntimeError)
