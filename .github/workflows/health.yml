@@ -56,9 +56,16 @@ jobs:
           set -e
           echo "code=$code" >> "$GITHUB_OUTPUT"
           # 0 healthy, 10 gaps found. Anything else means the check itself could not run.
+          # The issue is public, so it names the cause by exit code and never copies command output.
           if [ "$code" -ne 0 ] && [ "$code" -ne 10 ]; then
-            printf '# Collector health: the check could not run\n\nExit code %s. See the workflow log: %s/%s/actions/runs/%s\n\nUntil this is fixed nobody is watching the collector.\n' \
-              "$code" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > health-report.md
+            case "$code" in
+              1) reason="Storage could not be read (R2 unreachable or credentials rejected)." ;;
+              2) reason="Bad input: the date must be YYYY-MM-DD, for example 2026-12-21." ;;
+              3) reason="Configuration error: an R2 secret is missing, or config/parks.yaml is invalid." ;;
+              *) reason="Unexpected failure." ;;
+            esac
+            printf '# Collector health: the check could not run\n\n%s (exit code %s)\n\nWorkflow log: %s/%s/actions/runs/%s\n\nUntil this is fixed nobody is watching the collector.\n' \
+              "$reason" "$code" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > health-report.md
           fi
       - name: Open or update the issue
         if: steps.check.outputs.code != '0'
