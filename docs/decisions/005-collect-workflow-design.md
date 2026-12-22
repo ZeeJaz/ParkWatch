@@ -1,13 +1,13 @@
 # ADR-005: Collect workflow design (M1.4)
 
-- **Status:** Proposed. Becomes Accepted when you merge the M1.4 PR. The cron-coverage question below needs your decision.
+- **Status:** Accepted on 2026-12-22, with Option A for cron coverage. The workflow was merged in PR #4 with the 07-22 schedule; the 06-22 schedule takes effect when the `m1-cron-0600` PR is merged.
 - **Date:** 2026-12-22
 
 ## What the workflow does
 
-`.github/workflows/collect.yml` runs `ops-index collect` on cron `7,22,37,52 7-22 * * *` (UTC), which is 64 runs a day as in PLAN §3. It can also be started by hand (`workflow_dispatch`) with an `ignore_window` option. It has `timeout-minutes: 5`, `concurrency: collect` with `cancel-in-progress: false`, `permissions: contents: read`, and the five secrets passed only to the collect step.
+`.github/workflows/collect.yml` runs `ops-index collect` on cron `7,22,37,52 6-22 * * *` (UTC), which is 68 runs a day. PLAN §3 had 64 (hours 07-22); the extra hour is decided below. It can also be started by hand (`workflow_dispatch`) with an `ignore_window` option. It has `timeout-minutes: 5`, `concurrency: collect` with `cancel-in-progress: false`, `permissions: contents: read`, and the five secrets passed only to the collect step.
 
-Polling frequency and park coverage are **not** reduced: the cadence is the PLAN's, and all 17 parks stay in scope.
+Polling frequency and park coverage are **not** reduced: the 15-minute cadence is the PLAN's, the window is one hour longer, and all 17 parks stay in scope.
 
 ## Decisions
 
@@ -20,14 +20,14 @@ Polling frequency and park coverage are **not** reduced: the cadence is the PLAN
 4. **Actions pinned to commit SHAs** (`actions/checkout` v4, `astral-sh/setup-uv` v5), because this job holds the R2 write credentials and the repo is public. `persist-credentials: false` on checkout. `permissions: contents: read`. The existing `ci.yml` still uses version tags; it holds no secrets.
 5. **Install:** `uv sync --locked --no-dev`, so a run can't pick up a dependency that isn't in `uv.lock`.
 
-## Known limitation: the cron starts too late for Central Europe in summer
+## Cron coverage for Central Europe in summer (decided)
 
-PLAN §3 notes the problem and doesn't resolve it. The cron starts at 07:07 UTC. In summer (CEST, UTC+2) that is 09:07 local, so Paris, Germany, the Netherlands, Spain, Sweden and Italy have **no polls from 08:00 to 09:00 local** while they're inside the default window. I checked this with the real window code: 4 of 60 in-window slots a day are lost for those 13 parks, and none for the four UK parks, in either season. (Winter is fine.) It matters once M1.5's opening-hours windows start earlier than 08:00, and for K2, which already excludes the first 30 minutes of the window.
+PLAN §3 notes the problem and doesn't resolve it. The cron starts at 07:07 UTC. In summer (CEST, UTC+2) that is 09:07 local, so the parks in France, Germany, the Netherlands, Spain, Sweden and Italy would have had **no polls from 08:00 to 09:00 local** while inside the default window. I checked this with the real window code: 4 of 60 in-window slots a day were lost for those 11 parks, and none for the 6 UK parks, in either season. (An earlier draft of this ADR said 13 and 4; the config has 11 and 6.) (Winter is fine.) It matters once M1.5's opening-hours windows start earlier than 08:00, and for K2, which already excludes the first 30 minutes of the window.
 
 **Option A (recommended):** start the cron one hour earlier, `7,22,37,52 6-22`. This adds 4 runs a day (68 total, ~6% more). In winter the 06:xx UTC runs find every park outside its window and exit after setup, doing no polling. Public repo Actions minutes are free, so the cost is nothing. This *increases* polling and needs your approval only because CLAUDE.md puts `collect.yml` under an approval rule.
 **Option B:** leave it, and accept the 08:00-09:00 local summer gap for 13 parks. K6 completeness will then count those slots as expected-but-missing, which would push some park-days toward the 90% exclusion line unless the expected-slot rule is made schedule-aware first.
 
-Recommendation: A, before the end of March, and certainly before the season starts. It is not needed for the winter collection that starts now.
+**Decision (2026-12-22): Option A.** The cron is now `7,22,37,52 6-22 * * *`. A test reads the schedule from `collect.yml` and checks that every in-window slot is covered for all 7 timezones in `config/parks.yaml`, in winter, summer and on both 2027 changeover days.
 
 ## Not yet verified
 

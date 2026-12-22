@@ -102,29 +102,48 @@ def test_naive_datetime_is_rejected() -> None:
         default_window(LONDON, datetime(2027, 1, 20, 8, 7))
 
 
-def test_cron_covers_every_in_window_slot_for_uk_year_round() -> None:
-    """The cron runs hours 7-22 UTC at minutes 7/22/37/52. For a UK park the in-window slots in
-    winter are 08:07-22:52 UTC and in summer 07:07-21:52 UTC, all inside the cron's 07:07-22:52."""
-    cron = {(h, m) for h in range(7, 23) for m in (7, 22, 37, 52)}
-    for day in ((2027, 1, 20), (2027, 7, 20)):
-        in_window = [
-            t
-            for i in range(96)
-            if default_window(LONDON, t := utc(*day, 0, 7) + timedelta(minutes=15 * i))
-        ]
-        assert len(in_window) == 60
-        assert all((t.hour, t.minute) in cron for t in in_window)
+def cron_slots() -> set[tuple[int, int]]:
+    """The schedule in .github/workflows/collect.yml, read from the file so the test follows it."""
+    import re
+    from pathlib import Path
+
+    text = (Path(__file__).parent.parent / ".github" / "workflows" / "collect.yml").read_text()
+    m = re.search(r'cron: "([\d,]+) (\d+)-(\d+) \* \* \*"', text)
+    assert m, "collect.yml cron line not found or not in the expected 'M,M H-H * * *' form"
+    minutes = [int(x) for x in m.group(1).split(",")]
+    return {(h, mi) for h in range(int(m.group(2)), int(m.group(3)) + 1) for mi in minutes}
 
 
-def test_cron_misses_the_first_hour_for_central_europe_in_summer() -> None:
-    """Known limitation recorded in ADR-005: in summer 08:07-08:52 local in Paris is 06:07-06:52
-    UTC, before the cron starts, so those four slots are never polled while the default window
-    is used. Parks with a known schedule (M1.5) will open earlier than 08:00 in any case."""
-    cron = {(h, m) for h in range(7, 23) for m in (7, 22, 37, 52)}
-    missed = [
-        t
-        for i in range(96)
-        if default_window(PARIS, t := utc(2027, 7, 20, 0, 7) + timedelta(minutes=15 * i))
-        and (t.hour, t.minute) not in cron
+def test_cron_is_68_runs_a_day_from_0607_to_2252_utc() -> None:
+    """ADR-005: minutes 7/22/37/52, hours 06-22 UTC -> 17 hours x 4 = 68 runs a day."""
+    slots = cron_slots()
+    assert len(slots) == 68
+    assert min(slots) == (6, 7) and max(slots) == (22, 52)
+
+
+@pytest.mark.parametrize(
+    "tz",
+    [
+        "Europe/London",
+        "Europe/Paris",
+        "Europe/Berlin",
+        "Europe/Amsterdam",
+        "Europe/Madrid",
+        "Europe/Stockholm",
+        "Europe/Rome",
+    ],
+)
+@pytest.mark.parametrize("day", [(2027, 1, 20), (2027, 3, 28), (2027, 7, 20), (2027, 10, 31)])
+def test_cron_covers_every_in_window_slot(tz: str, day: tuple[int, int, int]) -> None:
+    """For every timezone in config/parks.yaml, in winter, summer and on both 2027 changeover
+    days, each slot inside 08:00-23:00 local is one the cron actually runs. Worst case is summer
+    Central Europe (UTC+2): 08:07 local = 06:07 UTC, the first cron run. Latest case is winter
+    London (UTC+0): 22:52 local = 22:52 UTC, the last cron run."""
+    cron = cron_slots()
+    p = park(tz)
+    in_window = [
+        t for i in range(96) if default_window(p, t := utc(*day, 0, 7) + timedelta(minutes=15 * i))
     ]
-    assert [t.strftime("%H:%M") for t in missed] == ["06:07", "06:22", "06:37", "06:52"]
+    assert in_window, "a park day with no in-window slots means the test itself is wrong"
+    missed = [t.strftime("%H:%M") for t in in_window if (t.hour, t.minute) not in cron]
+    assert missed == []
