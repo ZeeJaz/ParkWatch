@@ -51,6 +51,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Park configuration (default: config/parks.yaml).",
     )
     collect.add_argument(
+        "--ignore-window",
+        action="store_true",
+        help="Poll every park regardless of its local operating window (for manual runs).",
+    )
+    collect.add_argument(
         "--dry-run",
         action="store_true",
         help="Make the live requests and parse them, but write nothing to storage.",
@@ -71,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "collect":
         from ops_index.collect_cli import run_collect_command
 
-        return run_collect_command(args.parks, args.dry_run)
+        return run_collect_command(args.parks, args.dry_run, args.ignore_window)
     parser.error(f"unknown command {args.command!r}")
     return 2  # pragma: no cover  (parser.error exits)
 
