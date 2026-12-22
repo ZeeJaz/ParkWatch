@@ -27,3 +27,7 @@
 - **GitHub lateness.** Collection slots are named by the cron minute (07, 22, 37, 52). A run delayed past the next slot boundary overwrites the next slot's file and leaves a gap, which this check would show. That is the intended K6 behaviour.
 - **The issue-opening step is untested here.** The counting, the thresholds and the report are unit-tested (34 new tests for M1.6, 205 in the suite). The `gh` commands in `health.yml` can only be exercised on GitHub. Test it with the manual run described in the PR summary before relying on it.
 - **First check.** `NOT_BEFORE` is 2026-12-23, so the automatic check skips the partial first day (collection started at about 12:45 UTC on 2026-12-22).
+
+## Follow-up (2026-12-22): distinct exit codes
+
+The first manual test opened the issue and sent the email, but it reported "the check could not run" with exit code 2. Exit code 2 was ambiguous: argparse uses it for bad command-line input (such as a mistyped `--date`), and the health command also used it for missing R2 secrets. The health command now uses 3 for configuration errors, and the issue states the cause for each code (1 storage, 2 bad input, 3 configuration). The issue still never includes command output, because error text can contain the R2 account ID, and GitHub masks secrets only in logs, not in issue bodies.

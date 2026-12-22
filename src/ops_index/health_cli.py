@@ -1,7 +1,10 @@
 """Wiring for `ops-index health`: environment, config, exit codes.
 
-Exit codes: 0 healthy (or day not checked), 10 problems found (report written), 2 configuration
-error, 1 the check itself could not run (for example storage unreachable). The workflow turns 10
+Exit codes: 0 healthy (or day not checked), 10 problems found (report written), 3 configuration
+error (missing R2_* variables or a bad parks file), 1 the check could not read storage.
+2 is left to argparse, which uses it for bad command-line input such as a mistyped --date, so
+each failure has its own code and the workflow can say which one happened without copying any
+command output (which could contain the account ID) into a public issue. The workflow turns 10
 into a GitHub issue, and 1 or 2 into an issue plus a failed job: a check that cannot run means
 nobody is watching the collector.
 """
@@ -21,7 +24,7 @@ from ops_index.storage import Storage, StorageConfigError
 
 EXIT_OK = 0
 EXIT_CHECK_FAILED = 1
-EXIT_CONFIG_ERROR = 2
+EXIT_CONFIG_ERROR = 3
 EXIT_PROBLEMS = 10
 
 
