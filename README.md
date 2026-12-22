@@ -2,7 +2,7 @@
 
 ParkWatch ([parkwatch.app](https://parkwatch.app)) is an independent publication measuring how well UK and European theme parks run, built from public posted-wait data. Not affiliated with any park operator. Roadmap: [PLAN.md](PLAN.md). Standing rules for contributors and agents: [CLAUDE.md](CLAUDE.md).
 
-**Status:** Milestone 1 in progress. `ops-index collect` and the scheduled collect workflow exist; schedules, health check and keep-alive are still to come.
+**Status:** Milestone 1 in progress. `ops-index collect` and the scheduled collect workflow exist; a daily health check exists; schedules and keep-alive are still to come.
 
 ## Development
 
@@ -21,3 +21,5 @@ Data: Powered by [Queue-Times.com](https://queue-times.com/). Powered by [ThemeP
 ## Collecting
 
 `ops-index collect` polls only the parks that are inside their local operating window (08:00-23:00 local by default); `--ignore-window` polls all of them. `ops-index collect --dry-run` makes the live requests (17 parks x 2 sources, 1 second apart) and parses them without writing anything. Without `--dry-run` it also writes to Cloudflare R2. Needs `CONTACT_EMAIL`, and for real runs `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`, from the environment only.
+
+`ops-index health --date YYYY-MM-DD` reports K6 data completeness for a park-local day from what is stored in R2 (needs the `R2_*` variables). Exit code 10 means gaps were found. The daily workflow turns that into a GitHub issue.
