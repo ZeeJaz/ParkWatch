@@ -337,13 +337,22 @@ def test_command_exit_1_when_storage_cannot_be_read(
     assert "could not read storage" in capsys.readouterr().out
 
 
-def test_command_exit_2_on_missing_credentials(
+def test_command_exit_3_on_missing_credentials(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     for k in ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET"):
         monkeypatch.delenv(k, raising=False)
-    assert health_cli.run_health_command(parks_file(tmp_path), JAN20, None, None) == 2
+    assert health_cli.run_health_command(parks_file(tmp_path), JAN20, None, None) == 3
     assert "R2_BUCKET" in capsys.readouterr().out
+
+
+def test_bad_date_input_is_exit_2_from_argparse() -> None:
+    """Argparse owns exit code 2, so a mistyped date can't be mistaken for a configuration error."""
+    from ops_index.cli import main
+
+    with pytest.raises(SystemExit) as exc:
+        main(["health", "--date", "21/12/2026"])
+    assert exc.value.code == 2
 
 
 def test_next_day_data_after_midnight_utc_is_found(storage: Storage) -> None:
