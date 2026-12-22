@@ -1,0 +1,19 @@
+name: Schedule probe
+
+# TEMPORARY. Diagnoses why Collect has had no scheduled runs (2026-12-22). It uses no secrets, no
+# checkout and no permissions: it only prints the time. If this fires but Collect does not, the
+# problem is specific to collect.yml. If neither fires, scheduling is not working for this repo.
+# Delete this file as soon as the question is answered.
+on:
+  schedule:
+    - cron: "2-57/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: date -u +"probe fired at %Y-%m-%dT%H:%M:%SZ"
