@@ -2,7 +2,7 @@
 
 ParkWatch ([parkwatch.app](https://parkwatch.app)) is an independent publication measuring how well UK and European theme parks run, built from public posted-wait data. Not affiliated with any park operator. Roadmap: [PLAN.md](PLAN.md). Standing rules for contributors and agents: [CLAUDE.md](CLAUDE.md).
 
-**Status:** Milestone 0 (foundations). No collector yet.
+**Status:** Milestone 1 in progress. `ops-index collect` exists; the scheduled workflow is not yet added.
 
 ## Development
 
@@ -17,3 +17,7 @@ Tests never call live APIs; they use recorded fixtures in `tests/fixtures/`.
 `ops-index discover` calls the live source endpoints (about 50 requests, 1 second apart) and rewrites `docs/coverage.md`. Set `CONTACT_EMAIL` first so the User-Agent carries a contact address.
 
 Data: Powered by [Queue-Times.com](https://queue-times.com/). Powered by [ThemeParks.wiki](https://themeparks.wiki/). Final attribution wording is confirmed in `docs/sources-and-terms.md`.
+
+## Collecting
+
+`ops-index collect --dry-run` makes the live requests (17 parks x 2 sources, 1 second apart) and parses them without writing anything. Without `--dry-run` it also writes to Cloudflare R2. Needs `CONTACT_EMAIL`, and for real runs `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`, from the environment only.
