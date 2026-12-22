@@ -1,0 +1,82 @@
+name: Health
+
+# Daily check of K6 data completeness for yesterday. Opens a GitHub issue (GitHub then emails you)
+# if any park is under 90%, a source has a gap, or no data arrived at all. Runs at 07:17 UTC, which
+# is 07:17 UK in winter and 08:17 UK in summer; every European park's previous local day has ended
+# by then. The odd minute avoids the top of the hour, when GitHub delays scheduled jobs.
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Local date to check, YYYY-MM-DD (default: yesterday, UTC)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: health
+  cancel-in-progress: false
+
+env:
+  # First full day of collection. Earlier days are partial and are not checked.
+  NOT_BEFORE: "2026-12-23"
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Actions are pinned to commit SHAs because this job holds the R2 secrets.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+        with:
+          enable-cache: true
+      - run: uv sync --locked --no-dev
+      - name: Check completeness
+        id: check
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          INPUT_DATE: ${{ inputs.date }}
+        run: |
+          args=(--not-before "$NOT_BEFORE" --report-file health-report.md)
+          if [ -n "$INPUT_DATE" ]; then args+=(--date "$INPUT_DATE"); fi
+          set +e
+          uv run ops-index health "${args[@]}"
+          code=$?
+          set -e
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          # 0 healthy, 10 gaps found. Anything else means the check itself could not run.
+          if [ "$code" -ne 0 ] && [ "$code" -ne 10 ]; then
+            printf '# Collector health: the check could not run\n\nExit code %s. See the workflow log: %s/%s/actions/runs/%s\n\nUntil this is fixed nobody is watching the collector.\n' \
+              "$code" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > health-report.md
+          fi
+      - name: Open or update the issue
+        if: steps.check.outputs.code != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title=$(head -n 1 health-report.md | sed 's/^# //')
+          tail -n +2 health-report.md > health-body.md
+          gh label create collector-health --color B60205 \
+            --description "Automatic data-collection health alerts" 2>/dev/null || true
+          existing=$(gh issue list --state open --label collector-health \
+            --search "\"$title\" in:title" --json number,title \
+            | jq -r --arg t "$title" '[.[] | select(.title == $t)][0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file health-body.md
+          else
+            gh issue create --title "$title" --label collector-health --body-file health-body.md
+          fi
+      - name: Fail the job if the check could not run
+        if: steps.check.outputs.code != '0' && steps.check.outputs.code != '10'
+        run: exit 1
