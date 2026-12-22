@@ -22,7 +22,7 @@ parks:
     timezone: Europe/London
     latitude: 51.4039456
     longitude: -0.5143332
-    winter_ops: No
+    winter_ops: "No"
     season: null
 
   - key: alton_towers
@@ -33,7 +33,7 @@ parks:
     timezone: Europe/London
     latitude: 52.9874651
     longitude: -1.8864769
-    winter_ops: No
+    winter_ops: "No"
     season: null
 
   - key: chessington
@@ -44,7 +44,7 @@ parks:
     timezone: Europe/London
     latitude: 51.3478981
     longitude: -0.3173283
-    winter_ops: No
+    winter_ops: "No"
     season: null
 
   - key: legoland_windsor
@@ -55,7 +55,7 @@ parks:
     timezone: Europe/London
     latitude: 51.4634423
     longitude: -0.649915
-    winter_ops: No
+    winter_ops: "No"
     season: null
 
   - key: paultons_park
@@ -66,7 +66,7 @@ parks:
     timezone: Europe/London
     latitude: 50.948542
     longitude: -1.552557
-    winter_ops: No
+    winter_ops: "No"
     season: null
 
   - key: blackpool_pleasure_beach
@@ -77,7 +77,7 @@ parks:
     timezone: Europe/London
     latitude: 53.790278
     longitude: -3.055556
-    winter_ops: No
+    winter_ops: "No"
     season: null
 
   - key: disneyland_paris
@@ -88,7 +88,7 @@ parks:
     timezone: Europe/Paris
     latitude: 48.8722344
     longitude: 2.7758079
-    winter_ops: Yes
+    winter_ops: "Yes"
     season: null
 
   - key: disney_adventure_world
@@ -99,7 +99,7 @@ parks:
     timezone: Europe/Paris
     latitude: 48.8673
     longitude: 2.779008
-    winter_ops: Yes
+    winter_ops: "Yes"
     season: null
 
   - key: parc_asterix
@@ -121,7 +121,7 @@ parks:
     timezone: Europe/Amsterdam  # override: Queue-Times lists Europe/Berlin (same offset and DST rules)
     latitude: 51.650278
     longitude: 5.048056
-    winter_ops: Yes
+    winter_ops: "Yes"
     season: null
 
   - key: phantasialand
@@ -132,7 +132,7 @@ parks:
     timezone: Europe/Berlin
     latitude: 50.8
     longitude: 6.879444
-    winter_ops: Yes
+    winter_ops: "Yes"
     season: null
 
   - key: europa_park
@@ -143,7 +143,7 @@ parks:
     timezone: Europe/Berlin
     latitude: 48.268333
     longitude: 7.720833
-    winter_ops: Yes
+    winter_ops: "Yes"
     season: null
 
   - key: heide_park
@@ -154,7 +154,7 @@ parks:
     timezone: Europe/Berlin
     latitude: 53.0236683
     longitude: 9.8781907
-    winter_ops: No
+    winter_ops: "No"
     season: null
 
   - key: portaventura_park

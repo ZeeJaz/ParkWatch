@@ -11,27 +11,19 @@ Design notes
 
 from __future__ import annotations
 
-import json
 import os
 import re
-import time
 import unicodedata
-import urllib.error
-import urllib.request
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from ops_index import __version__
+from ops_index.http import HttpClient, SourceUnreachable, user_agent
+from ops_index.sources.queue_times import BASE as QT_BASE
+from ops_index.sources.themeparks_wiki import BASE as TW_BASE
 
-QT_BASE = "https://queue-times.com"
-TW_BASE = "https://api.themeparks.wiki/v1"
 SCHEDULE_WINDOW_DAYS = 30
-REQUEST_DELAY_S = 1.0
-TIMEOUT_S = 10
-MAX_RETRIES = 3
 
 
 # --------------------------------------------------------------------------------------
@@ -315,55 +307,6 @@ class Row:
 # --------------------------------------------------------------------------------------
 # HTTP
 # --------------------------------------------------------------------------------------
-class SourceUnreachable(RuntimeError):
-    pass
-
-
-def user_agent(contact: str | None) -> str:
-    who = contact if contact else "contact email not configured; set CONTACT_EMAIL"
-    return f"ParkWatch/{__version__} (independent research; {who})"
-
-
-class HttpClient:
-    """GET JSON with a 1s gap between requests, a 10s timeout, and backoff on 429/5xx."""
-
-    def __init__(
-        self,
-        ua: str,
-        sleep: Callable[[float], None] = time.sleep,
-        opener: Callable[..., Any] = urllib.request.urlopen,
-    ) -> None:
-        self.ua = ua
-        self._sleep = sleep
-        self._open = opener
-        self._last = 0.0
-        self.requests_made = 0
-
-    def get_json(self, url: str) -> Any:
-        last_err: Exception | None = None
-        for attempt in range(MAX_RETRIES + 1):
-            wait = REQUEST_DELAY_S - (time.monotonic() - self._last)
-            if self._last and wait > 0:
-                self._sleep(wait)
-            if attempt:
-                self._sleep(2.0**attempt)  # 2s, 4s, 8s
-            req = urllib.request.Request(
-                url, headers={"User-Agent": self.ua, "Accept": "application/json"}
-            )
-            self._last = time.monotonic()
-            self.requests_made += 1
-            try:
-                with self._open(req, timeout=TIMEOUT_S) as resp:
-                    return json.load(resp)
-            except urllib.error.HTTPError as e:
-                last_err = e
-                if e.code == 429 or e.code >= 500:
-                    continue
-                raise SourceUnreachable(f"{url}: HTTP {e.code}") from e
-            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
-                last_err = e
-                continue
-        raise SourceUnreachable(f"{url}: {last_err}")
 
 
 # --------------------------------------------------------------------------------------
