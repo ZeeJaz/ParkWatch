@@ -1,0 +1,186 @@
+{
+ "id": "dae968d5-630d-4719-8b06-3d107e944401",
+ "name": "Disneyland Park",
+ "entityType": "PARK",
+ "timezone": "Europe/Paris",
+ "liveData": [
+  {
+   "id": "03992704-698d-474b-a721-a5ac3498edb9",
+   "name": "Buzz Lightyear Laser Blast",
+   "entityType": "ATTRACTION",
+   "parkId": "dae968d5-630d-4719-8b06-3d107e944401",
+   "externalId": "P1DA04",
+   "queue": {
+    "STANDBY": {
+     "waitTime": 75
+    },
+    "PAID_RETURN_TIME": {
+     "price": {
+      "amount": 1600,
+      "currency": "EUR",
+      "formatted": "16,00 €"
+     },
+     "state": "AVAILABLE",
+     "returnEnd": "2026-12-21T19:45:00+01:00",
+     "returnStart": "2026-12-21T18:45:00+01:00"
+    }
+   },
+   "status": "OPERATING",
+   "lastUpdated": "2026-12-21T17:41:17.928Z"
+  },
+  {
+   "id": "07782089-5e83-4bee-8a39-735818551844",
+   "name": "Le Passage Enchanté d'Aladdin",
+   "entityType": "ATTRACTION",
+   "parkId": "dae968d5-630d-4719-8b06-3d107e944401",
+   "externalId": "P1AA03",
+   "queue": {
+    "STANDBY": {
+     "waitTime": 0
+    }
+   },
+   "status": "OPERATING",
+   "lastUpdated": "2026-12-21T07:02:09.596Z"
+  },
+  {
+   "id": "0216ad22-bada-4303-9635-d7350a942fbc",
+   "name": "Disneyland Railroad Fantasyland Station",
+   "entityType": "ATTRACTION",
+   "parkId": "dae968d5-630d-4719-8b06-3d107e944401",
+   "externalId": "P1NA16",
+   "queue": {
+    "STANDBY": {
+     "waitTime": null
+    }
+   },
+   "status": "CLOSED",
+   "lastUpdated": "2026-12-18T23:01:06.705Z"
+  },
+  {
+   "id": "03871aa6-a0b5-41ee-8fd3-b2f4b8dccc79",
+   "name": "Frontierland Playground",
+   "entityType": "ATTRACTION",
+   "parkId": "dae968d5-630d-4719-8b06-3d107e944401",
+   "externalId": "P1RA07",
+   "queue": {
+    "STANDBY": {
+     "waitTime": null
+    }
+   },
+   "status": "CLOSED",
+   "lastUpdated": "2026-12-21T15:32:18.077Z"
+  },
+  {
+   "id": "a970c245-4924-48bd-bced-efc14850b116",
+   "name": "Mickey’s PhilharMagic",
+   "entityType": "ATTRACTION",
+   "parkId": "dae968d5-630d-4719-8b06-3d107e944401",
+   "externalId": "P1G103",
+   "queue": {
+    "STANDBY": {
+     "waitTime": null
+    }
+   },
+   "status": "OPERATING",
+   "showtimes": [
+    {
+     "type": "Performance Time",
+     "endTime": "2026-12-21T12:30:00+01:00",
+     "startTime": "2026-12-21T12:30:00+01:00"
+    },
+    {
+     "type": "Performance Time",
+     "endTime": "2026-12-21T13:00:00+01:00",
+     "startTime": "2026-12-21T13:00:00+01:00"
+    },
+    {
+     "type": "Performance Time",
+     "endTime": "2026-12-21T13:30:00+01:00",
+     "startTime": "2026-12-21T13:30:00+01:00"
+    },
+    {
+     "type": "Performance Time",
+     "endTime": "2026-12-21T14:00:00+01:00",
+     "startTime": "2026-12-21T14:00:00+01:00"
+    },
+    {
+     "type": "Performance Time",
+     "endTime": "2026-12-21T14:30:00+01:00",
+     "startTime": "2026-12-21T14:30:00+01:00"
+    },
+    {
+     "type": "Performance Time",
+     "endTime": "2026-12-21T15:00:00+01:00",
+     "startTime": "2026-12-21T15:00:00+01:00"
+    },
+    {
+     "type": "Performance Time",
+     "endTime": "2026-12-21T15:30:00+01:00",
+     "startTime": "2026-12-21T15:30:00+01:00"
+    },
+    {
+     "type": "Performance Time",
+     "endTime": "2026-12-21T16:00:00+01:00",
+     "startTime": "2026-12-21T16:00:00+01:00"
+    },
+    {
+     "type": "Performance Time",
+     "endTime": "2026-12-21T16:30:00+01:00",
+     "startTime": "2026-12-21T16:30:00+01:00"
+    },
+    {
+     "type": "Performance Time",
+     "endTime": "2026-12-21T17:00:00+01:00",
+     "startTime": "2026-12-21T17:00:00+01:00"
+    },
+    {
+     "type": "Performance Time",
+     "endTime": "2026-12-21T17:30:00+01:00",
+     "startTime": "2026-12-21T17:30:00+01:00"
+    }
+   ],
+   "lastUpdated": "2026-12-21T16:32:17.357Z"
+  },
+  {
+   "id": "38bafc85-cb48-488e-aa68-3e2d01ae6a10",
+   "name": "La Galerie de la Belle au Bois Dormant",
+   "entityType": "ATTRACTION",
+   "parkId": "dae968d5-630d-4719-8b06-3d107e944401",
+   "externalId": "P1NA06",
+   "status": "OPERATING",
+   "lastUpdated": "2026-12-21T07:02:09.676Z"
+  },
+  {
+   "id": "04123960-2968-4bea-ac47-c9aeba4ed581",
+   "name": "The Lucky Nugget Saloon",
+   "entityType": "RESTAURANT",
+   "parkId": "dae968d5-630d-4719-8b06-3d107e944401",
+   "externalId": "P1RR03",
+   "status": "OPERATING",
+   "operatingHours": [
+    {
+     "type": "OPERATING",
+     "endTime": "2026-12-21T21:30:00+01:00",
+     "startTime": "2026-12-21T11:30:00+01:00"
+    }
+   ],
+   "lastUpdated": "2026-12-21T10:32:17.049Z"
+  },
+  {
+   "id": "000d0808-5322-4e37-81b4-1ede6118007e",
+   "name": "Disney Princess Holiday Season Celebration",
+   "entityType": "SHOW",
+   "parkId": "dae968d5-630d-4719-8b06-3d107e944401",
+   "externalId": "P1GS95",
+   "status": "OPERATING",
+   "showtimes": [
+    {
+     "type": "Performance Time",
+     "endTime": "2026-12-21T13:25:00+01:00",
+     "startTime": "2026-12-21T13:15:00+01:00"
+    }
+   ],
+   "lastUpdated": "2026-12-20T23:02:14.730Z"
+  }
+ ]
+}

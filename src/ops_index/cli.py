@@ -35,6 +35,26 @@ def build_parser() -> argparse.ArgumentParser:
         default=Path("docs/coverage.md"),
         help="Where to write the coverage matrix (default: docs/coverage.md).",
     )
+
+    collect = sub.add_parser(
+        "collect",
+        help="Poll every configured park from every source and store the snapshots.",
+        description=(
+            "One polling run. Needs CONTACT_EMAIL (sent in the User-Agent) and, unless "
+            "--dry-run, the R2_* environment variables. Exits non-zero only if every park fails."
+        ),
+    )
+    collect.add_argument(
+        "--parks",
+        type=Path,
+        default=Path("config/parks.yaml"),
+        help="Park configuration (default: config/parks.yaml).",
+    )
+    collect.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Make the live requests and parse them, but write nothing to storage.",
+    )
     return parser
 
 
@@ -48,6 +68,10 @@ def main(argv: list[str] | None = None) -> int:
         from ops_index.discover import run_discover
 
         return run_discover(args.output)
+    if args.command == "collect":
+        from ops_index.collect_cli import run_collect_command
+
+        return run_collect_command(args.parks, args.dry_run)
     parser.error(f"unknown command {args.command!r}")
     return 2  # pragma: no cover  (parser.error exits)
 

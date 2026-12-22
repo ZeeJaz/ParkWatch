@@ -1,0 +1,59 @@
+{
+ "lands": [
+  {
+   "id": 17,
+   "name": "Adventureland",
+   "rides": [
+    {
+     "id": 2702,
+     "name": "Adventure Isle",
+     "is_open": true,
+     "wait_time": 0,
+     "last_updated": "2026-12-21T17:40:05.000Z"
+    },
+    {
+     "id": 7306,
+     "name": "Indiana Jones and the Temple of Peril Single Rider",
+     "is_open": true,
+     "wait_time": 5,
+     "last_updated": "2026-12-21T17:40:05.000Z"
+    },
+    {
+     "id": 2,
+     "name": "Indiana Jones™ and the Temple of Peril",
+     "is_open": true,
+     "wait_time": 20,
+     "last_updated": "2026-12-21T17:40:05.000Z"
+    },
+    {
+     "id": 2703,
+     "name": "Le Passage Enchanté d'Aladdin",
+     "is_open": true,
+     "wait_time": 0,
+     "last_updated": "2026-12-21T17:40:05.000Z"
+    },
+    {
+     "id": 2705,
+     "name": "Pirate Galleon",
+     "is_open": false,
+     "wait_time": 0,
+     "last_updated": "2026-12-21T17:40:05.000Z"
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "name": "Discoveryland",
+   "rides": [
+    {
+     "id": 2706,
+     "name": "Disneyland Railroad Discoveryland Station",
+     "is_open": false,
+     "wait_time": 0,
+     "last_updated": "2026-12-21T17:40:05.000Z"
+    }
+   ]
+  }
+ ],
+ "rides": []
+}
