@@ -1,7 +1,12 @@
 """One polling run: every configured park, from every source, written to storage.
 
 Rules (CLAUDE.md "Collector safety"; PLAN §7 M1.3, M1.4):
-- One request per park per source per run. `HttpClient` keeps 1s between requests.
+- One request per park per source per run, 1s apart *per source*. The sources run in parallel,
+  one thread each, and each thread has its own `HttpClient` (see `HttpClient.clone`), so every
+  host still sees one request at a time, 1s apart. This halves run time (ADR-009), which matters
+  once dozens of parks are open at once. Within a source, parks are polled in config order.
+- A park a source doesn't list (no ID for it) is skipped for that source and reported as
+  "not covered", never as a failure.
 - A failure at one park (or one source) never stops the others.
 - The raw response is stored *before* it is parsed, so a parser bug can be fixed and reprocessed.
 - Parks outside their operating window for this slot are not polled at all (see schedule.py).
@@ -10,10 +15,11 @@ Rules (CLAUDE.md "Collector safety"; PLAN §7 M1.3, M1.4):
   least one of its sources was stored. Partial failures are still listed in the summary.
 - `storage=None` is a dry run: it makes the live requests and parses, but writes nothing.
 
-Two guards keep a slow or dead source from starving the other parks inside the workflow's 5-minute
-limit. A failing request already costs about 54s (4 attempts x 10s timeout, plus 2+4+8s backoff),
-so without them a dead source would take over 15 minutes for 17 parks and the job would be killed
-mid-run, leaving the later parks unpolled and no summary printed.
+Two guards, per source, keep a slow or dead source from starving the other parks inside the
+workflow's time limit. A failing request already costs about 54s (4 attempts x 10s timeout, plus
+2+4+8s backoff), so without them a dead source would take many minutes and the job would be
+killed mid-run, leaving later parks unpolled and no summary printed. Because each source has its
+own thread, a dead source can't slow the other one down.
 - Circuit breaker: after `breaker_threshold` consecutive parks where a source was unreachable
   (timeouts, connection errors, 429/5xx after retries), that source is skipped for the rest of
   *this run only*. Parse errors and permanent 4xx answers (SourceRejected) are park-specific and
@@ -29,8 +35,10 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 import time
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Literal
@@ -46,7 +54,7 @@ from ops_index.storage import Storage, slot_for
 
 log = logging.getLogger("ops_index.collect")
 
-RUN_DEADLINE_S = 200.0  # workflow limit is 300s; leaves room for setup and one in-flight request
+RUN_DEADLINE_S = 480.0  # workflow limit is 600s; leaves room for setup and one in-flight request
 BREAKER_THRESHOLD = 3
 
 Outcome = Literal["ok", "unreachable", "error"]
@@ -59,6 +67,7 @@ class ParkResult:
     rides_by_source: dict[str, int] = field(default_factory=dict)
     skipped_by_source: dict[str, int] = field(default_factory=dict)
     errors: dict[str, str] = field(default_factory=dict)  # source -> reason
+    not_covered: list[str] = field(default_factory=list)  # sources that don't list this park
 
     @property
     def ok(self) -> bool:
@@ -98,6 +107,10 @@ class RunSummary:
         if self.outside_window:
             head += f", {len(self.outside_window)} outside window"
         lines = [head]
+        not_covered = sorted({src for r in self.results for src in r.not_covered})
+        for src in not_covered:
+            n = sum(src in r.not_covered for r in self.results)
+            lines.append(f"  NOTE {src}: does not list {n} polled park{'s' if n != 1 else ''}")
         for r in self.results:
             for source, reason in r.errors.items():
                 lines.append(f"  FAIL {r.park_id} [{source}]: {reason}")
@@ -147,6 +160,67 @@ def _collect_one(
         return "error"
 
 
+def _run_source(
+    source: Source,
+    polled: Sequence[Park],
+    results: dict[str, ParkResult],
+    lock: threading.Lock,
+    client: HttpClient,
+    storage: Storage | None,
+    slot: datetime,
+    clock: Callable[[], datetime],
+    monotonic: Callable[[], float],
+    began: float,
+    deadline_s: float,
+    breaker_threshold: int,
+) -> None:
+    """One source's pass over every polled park, run in its own thread.
+
+    Writes to `results` go through `lock`, because both source threads add to the same
+    ParkResult. Everything else here (the breaker count, the client) belongs to this thread alone.
+    """
+    consecutive_unreachable = 0
+    deadline_logged = False
+    for park in polled:
+        result = results[park.key]
+        if not park.covers(source.name):
+            with lock:
+                result.not_covered.append(source.name)
+            continue
+        if monotonic() - began > deadline_s:
+            if not deadline_logged:
+                log.error(
+                    "source %s: run deadline of %.0fs exceeded; skipping remaining parks",
+                    source.name,
+                    deadline_s,
+                )
+                deadline_logged = True
+            with lock:
+                result.errors[source.name] = "skipped: run deadline exceeded"
+            continue
+        if consecutive_unreachable >= breaker_threshold:
+            with lock:
+                result.errors[source.name] = "skipped: source unreachable, skipped for this run"
+            continue
+        scratch = ParkResult(park.key)
+        outcome = _collect_one(park, source, client, storage, slot, clock, scratch)
+        with lock:
+            result.rides_by_source.update(scratch.rides_by_source)
+            result.skipped_by_source.update(scratch.skipped_by_source)
+            result.errors.update(scratch.errors)
+        if outcome == "unreachable":
+            consecutive_unreachable += 1
+            if consecutive_unreachable == breaker_threshold:
+                log.error(
+                    "source %s unreachable for %d parks in a row; skipping it for the rest "
+                    "of this run",
+                    source.name,
+                    breaker_threshold,
+                )
+        elif outcome == "ok":
+            consecutive_unreachable = 0
+
+
 def run_collect(
     parks: Sequence[Park],
     sources: Sequence[Source],
@@ -159,45 +233,42 @@ def run_collect(
     deadline_s: float = RUN_DEADLINE_S,
     breaker_threshold: int = BREAKER_THRESHOLD,
 ) -> RunSummary:
+    """Poll every park inside its window from every source. `client` is a template: each source
+    gets its own `client.clone()`, so request pacing is per source (see the module docstring)."""
     started = now or datetime.now(UTC)
     clock = clock or (lambda: datetime.now(UTC))
     slot = slot_for(started)
     began = monotonic()
-    consecutive_unreachable = {s.name: 0 for s in sources}
-    results: list[ParkResult] = []
-    outside: list[str] = []
-    deadline_logged = False
+    polled = [p for p in parks if window(p, slot)]
+    outside = [p.key for p in parks if p not in polled]
+    results = {p.key: ParkResult(p.key) for p in polled}
+    lock = threading.Lock()
 
-    for park in parks:
-        if not window(park, slot):
-            outside.append(park.key)
-            continue
-        result = ParkResult(park.key)
-        for source in sources:
-            if monotonic() - began > deadline_s:
-                if not deadline_logged:
-                    log.error(
-                        "run deadline of %.0fs exceeded; skipping remaining requests", deadline_s
-                    )
-                    deadline_logged = True
-                result.errors[source.name] = "skipped: run deadline exceeded"
-                continue
-            if consecutive_unreachable[source.name] >= breaker_threshold:
-                result.errors[source.name] = "skipped: source unreachable, skipped for this run"
-                continue
-            outcome = _collect_one(park, source, client, storage, slot, clock, result)
-            if outcome == "unreachable":
-                consecutive_unreachable[source.name] += 1
-                if consecutive_unreachable[source.name] == breaker_threshold:
-                    log.error(
-                        "source %s unreachable for %d parks in a row; skipping it for the rest "
-                        "of this run",
-                        source.name,
-                        breaker_threshold,
-                    )
-            elif outcome == "ok":
-                consecutive_unreachable[source.name] = 0
-        results.append(result)
-        if not result.ok:
-            log.error("park %s: no source succeeded: %s", park.key, result.errors)
-    return RunSummary(slot, results, dry_run=storage is None, outside_window=outside)
+    if polled:
+        with ThreadPoolExecutor(max_workers=len(sources), thread_name_prefix="source") as pool:
+            futures = [
+                pool.submit(
+                    _run_source,
+                    source,
+                    polled,
+                    results,
+                    lock,
+                    client.clone(),
+                    storage,
+                    slot,
+                    clock,
+                    monotonic,
+                    began,
+                    deadline_s,
+                    breaker_threshold,
+                )
+                for source in sources
+            ]
+            for future in futures:
+                future.result()  # re-raises an unexpected bug instead of hiding it
+
+    ordered = [results[p.key] for p in polled]
+    for r in ordered:
+        if not r.ok:
+            log.error("park %s: no source succeeded: %s", r.park_id, r.errors)
+    return RunSummary(slot, ordered, dry_run=storage is None, outside_window=outside)

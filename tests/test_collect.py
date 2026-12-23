@@ -1,6 +1,8 @@
 """Collector tests: failure isolation, request counts, exit codes, storage layout, dry run."""
 
+import itertools
 import json
+import threading
 import urllib.error
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -129,13 +131,14 @@ def test_happy_path_writes_snapshots_and_raw_responses(storage: Storage) -> None
     assert raw == fixture_bytes("qt_dlp_trimmed.json")
 
 
-def test_one_request_per_park_per_source_with_one_second_gaps() -> None:
-    """2 parks x 2 sources = exactly 4 requests, each at least 1s after the last."""
+def test_one_request_per_park_per_source() -> None:
+    """2 parks x 2 sources = exactly 4 requests, all distinct, each with the contact User-Agent.
+    The template client makes none itself: each source thread uses its own clone."""
     router = Router(routes_for(DLP, OTHER))
     client, _ = make_client(router)
     run_collect([DLP, OTHER], ALL_SOURCES, client, None, now=NOW, clock=clock)
     assert len(router.calls) == 4 and len(set(router.calls)) == 4
-    assert client.requests_made == 4
+    assert client.requests_made == 0
     assert all(ua == "ParkWatch/test (contact: test@example.org)" for ua in router.user_agents)
 
 
@@ -456,3 +459,136 @@ def test_all_polled_parks_failing_is_nonzero_even_with_some_outside_window() -> 
 
 def test_unreachable_import_is_the_circuit_breaker_signal() -> None:
     assert issubclass(SourceUnreachable, RuntimeError)
+
+
+# ------------------------------ parallel sources (ADR-009 step 1) ------------------------------
+class TimedRouter(Router):
+    """Records (thread name, host, start time) for each request, with a real delay, so the pacing
+    and parallelism below are measured on a real clock, not assumed."""
+
+    def __init__(self, routes: dict[str, bytes | Exception], delay_s: float = 0.0) -> None:
+        super().__init__(routes)
+        self.delay_s = delay_s
+        self.log: list[tuple[str, str, float]] = []
+        self._lock = threading.Lock()
+
+    def __call__(self, req: Any, timeout: float) -> FakeResp:
+        import time as _time
+
+        host = "qt" if "queue-times" in req.full_url else "tw"
+        with self._lock:
+            self.log.append((threading.current_thread().name, host, _time.monotonic()))
+        if self.delay_s:
+            _time.sleep(self.delay_s)
+        with self._lock:
+            return super().__call__(req, timeout)
+
+
+def test_each_source_keeps_one_second_between_its_own_requests() -> None:
+    """Real clock, 3 parks per source.
+
+    Per host: consecutive requests start >= 1s apart (CLAUDE.md).
+    Across hosts: the two sources overlap in time. The second source's first request starts
+    within 0.5s of the first source's, not 1s after it. That is only possible with a pacing
+    clock per source, so this fails if the sources share one client."""
+    import time as _time
+
+    parks = many_parks(3)
+    router = TimedRouter(routes_for(*parks))
+    client = HttpClient("UA", _time.sleep, router)
+    run_collect(parks, ALL_SOURCES, client, None, now=NOW, clock=clock, window=lambda _p, _s: True)
+    first = {}
+    for host in ("qt", "tw"):
+        starts = [t for _, h, t in router.log if h == host]
+        assert len(starts) == 3
+        gaps = [b - a for a, b in itertools.pairwise(starts)]
+        assert all(g >= 0.99 for g in gaps), f"{host} gaps {gaps}"
+        first[host] = starts[0]
+    assert abs(first["qt"] - first["tw"]) < 0.5, f"sources did not overlap: {first}"
+
+
+def test_the_two_sources_run_in_parallel_threads() -> None:
+    """Each request takes 0.3s and each source has 4 parks. Sequentially that is 8 x 0.3 = 2.4s of
+    request time plus 6 x 1s of pacing (8.4s or more). In parallel each source needs 4 x 0.3 + 3 x 1
+    = 4.2s, so the whole run must finish well under 8s, and on two different threads."""
+    import time as _time
+
+    parks = many_parks(4)
+    router = TimedRouter(routes_for(*parks), delay_s=0.3)
+    client = HttpClient("UA", _time.sleep, router)
+    t0 = _time.monotonic()
+    summary = run_collect(
+        parks, ALL_SOURCES, client, None, now=NOW, clock=clock, window=lambda _p, _s: True
+    )
+    elapsed = _time.monotonic() - t0
+    assert summary.exit_code == 0 and len(summary.parks_ok) == 4
+    assert elapsed < 7.0, f"took {elapsed:.1f}s: sources did not overlap"
+    threads = {(name, host) for name, host, _ in router.log}
+    assert len({name for name, _ in threads}) == 2  # one thread per source
+    assert all(len({h for n, h in threads if n == name}) == 1 for name, _ in threads)
+
+
+def test_a_dead_source_does_not_slow_or_stop_the_other_source() -> None:
+    """Queue-Times always times out; ThemeParks.wiki still stores every park."""
+    parks = many_parks(5)
+    routes = routes_for(*parks)
+    for p in parks:
+        routes[QUEUE_TIMES.url(p)] = urllib.error.URLError("timed out")
+    client, _ = make_client(Router(routes))
+    summary = run_collect(
+        parks, ALL_SOURCES, client, None, now=NOW, clock=clock, window=lambda _p, _s: True
+    )
+    assert len(summary.parks_ok) == 5
+    assert all(set(r.rides_by_source) == {"themeparks_wiki"} for r in summary.results)
+
+
+def test_results_keep_config_order_whatever_order_threads_finish() -> None:
+    parks = many_parks(6)
+    client, _ = make_client(Router(routes_for(*parks)))
+    summary = run_collect(
+        parks, ALL_SOURCES, client, None, now=NOW, clock=clock, window=lambda _p, _s: True
+    )
+    assert [r.park_id for r in summary.results] == [p.key for p in parks]
+
+
+def test_both_sources_merge_into_one_result_per_park(storage: Storage) -> None:
+    client, _ = make_client(Router(routes_for(DLP, OTHER)))
+    summary = run_collect([DLP, OTHER], ALL_SOURCES, client, storage, now=NOW, clock=clock)
+    for r in summary.results:
+        assert r.rides_by_source == {"queue_times": 6, "themeparks_wiki": 6}
+        assert r.errors == {} and r.not_covered == []
+
+
+def test_a_park_a_source_does_not_list_is_not_covered_not_failed(storage: Storage) -> None:
+    """A ThemeParks.wiki-only park (queue_times_id None): no Queue-Times request is made, the park
+    is stored from ThemeParks.wiki, and the summary says 'not covered' instead of FAIL."""
+    tw_only = Park(
+        "tw_only", "TW only", "SG", None, "33333333-3333-3333-3333-333333333333",
+        "Asia/Singapore", 1.25, 103.8, "Yes",
+    )  # fmt: skip
+    routes = routes_for(DLP)
+    routes[THEMEPARKS_WIKI.url(tw_only)] = tw_for(tw_only)
+    router = Router(routes)
+    client, _ = make_client(router)
+    summary = run_collect(
+        [DLP, tw_only], ALL_SOURCES, client, storage, now=NOW, clock=clock,
+        window=lambda _p, _s: True,
+    )  # fmt: skip
+    r = {x.park_id: x for x in summary.results}["tw_only"]
+    assert r.ok and r.not_covered == ["queue_times"] and "queue_times" not in r.errors
+    assert not any("/parks/None/" in c for c in router.calls)
+    assert len(router.calls) == 3  # DLP x 2 sources + tw_only x 1
+    text = summary.render()
+    assert "NOTE queue_times: does not list 1 polled park" in text and "FAIL tw_only" not in text
+
+
+def test_an_unexpected_bug_in_a_source_thread_is_raised_not_hidden() -> None:
+    from ops_index.sources.base import Source
+
+    def explode(_payload: Any, _park: Park, _polled: str) -> Any:
+        raise RuntimeError("parser bug")
+
+    broken = Source("themeparks_wiki", THEMEPARKS_WIKI.url, explode)
+    client, _ = make_client(Router(routes_for(DLP)))
+    with pytest.raises(RuntimeError, match="parser bug"):
+        run_collect([DLP], [QUEUE_TIMES, broken], client, None, now=NOW, clock=clock)

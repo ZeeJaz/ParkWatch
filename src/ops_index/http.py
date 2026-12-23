@@ -52,6 +52,14 @@ class HttpClient:
         self._last = 0.0
         self.requests_made = 0
 
+    def clone(self) -> HttpClient:
+        """A fresh client with the same User-Agent, sleep and opener but its own 1s pacing clock.
+
+        The collector gives each source its own clone and runs the sources in parallel. Each
+        source is a different host, so every host still sees one request at a time, 1s apart.
+        """
+        return HttpClient(self.ua, self._sleep, self._open)
+
     def get_bytes(self, url: str) -> bytes:
         """Return the response body exactly as received (needed to store raw responses)."""
         last_err: Exception | None = None

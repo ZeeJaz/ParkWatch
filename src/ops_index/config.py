@@ -27,13 +27,19 @@ class Park:
     key: str
     name: str
     country: str
-    queue_times_id: int
+    queue_times_id: int | None  # None: Queue-Times does not list this park
     themeparks_wiki_id: str
     timezone: str
     latitude: float
     longitude: float
     winter_ops: str
     season: Any = None
+
+    def covers(self, source: str) -> bool:
+        """Does `source` list this park? A source that doesn't is skipped, never a failure."""
+        if source == "queue_times":
+            return self.queue_times_id is not None
+        return True  # themeparks_wiki_id is required for every park
 
 
 def _is_int(v: object) -> bool:
@@ -55,7 +61,6 @@ def _parse_park(index: int, item: Any) -> Park:
         "key",
         "name",
         "country",
-        "queue_times_id",
         "themeparks_wiki_id",
         "timezone",
         "latitude",
@@ -69,8 +74,9 @@ def _parse_park(index: int, item: Any) -> Park:
             raise ConfigError(f"{where}: '{field}' must be a non-empty string")
     if not KEY_RE.match(item["key"]):
         raise ConfigError(f"{where}: key must match {KEY_RE.pattern} (it is used in storage paths)")
-    if not _is_int(item["queue_times_id"]) or item["queue_times_id"] <= 0:
-        raise ConfigError(f"{where}: queue_times_id must be a positive integer")
+    qt_id = item.get("queue_times_id")
+    if qt_id is not None and (not _is_int(qt_id) or qt_id <= 0):
+        raise ConfigError(f"{where}: queue_times_id must be a positive integer or null")
     for field, limit in (("latitude", 90), ("longitude", 180)):
         v = item[field]
         if not _is_number(v) or not -limit <= v <= limit:
@@ -83,7 +89,7 @@ def _parse_park(index: int, item: Any) -> Park:
         key=item["key"],
         name=item["name"],
         country=item["country"],
-        queue_times_id=item["queue_times_id"],
+        queue_times_id=qt_id,
         themeparks_wiki_id=item["themeparks_wiki_id"],
         timezone=item["timezone"],
         latitude=float(item["latitude"]),
@@ -105,6 +111,8 @@ def load_parks(path: Path) -> list[Park]:
         seen: set[object] = set()
         for p in parks:
             value = getattr(p, attr)
+            if value is None:  # a park a source doesn't list has no ID there; not a duplicate
+                continue
             if value in seen:
                 raise ConfigError(f"{path}: duplicate {attr} {value!r}")
             seen.add(value)
