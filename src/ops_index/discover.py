@@ -1,12 +1,20 @@
-"""M0.2 source discovery: match candidate parks against each source and write a coverage matrix.
+"""Source discovery and coverage check: `ops-index discover`.
 
-Design notes
-- Matching, parsing and rendering are pure functions so they can be tested against recorded
-  fixtures. Only `HttpClient` touches the network.
-- Nothing here is invented: a park that cannot be matched is listed as unmatched, and a request
-  that fails is recorded as an error in the matrix, never filled in.
-- Politeness (AGENTS.md "Collector safety"): descriptive User-Agent with the contact email,
-  10s timeout, 1s delay between requests, back off on 429/5xx.
+Two jobs (ADR-009):
+1. **Coverage of the parks we collect.** For every park in `config/parks.yaml`, confirm that each
+   source still lists it *by the ID in config*, and record how many rides it lists and how many days
+   of opening hours ThemeParks.wiki publishes. A park whose ID has disappeared from a source is the
+   failure that matters, because collection would silently stop for it.
+2. **Parks we don't collect yet.** Everything else Queue-Times lists, by region and operator
+   group, for scope decisions. Presence is not a recommendation.
+
+M0 matched parks by name. With 70 parks the names differ between sources too often (Magic Kingdom
+is "Disney Magic Kingdom" on one and "Magic Kingdom Park" on the other), so the IDs in config are
+now the source of truth. Names are only compared to flag a park a source may have renamed.
+
+Politeness (CLAUDE.md "Collector safety"): descriptive User-Agent with the contact email, 10s
+timeout, 1s between requests, backoff on 429/5xx. A failure at one park never stops the others,
+and a request that fails is recorded as an error in the report, never filled in.
 """
 
 from __future__ import annotations
@@ -14,179 +22,30 @@ from __future__ import annotations
 import os
 import re
 import unicodedata
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
+from ops_index.config import REGIONS, Park, load_parks
 from ops_index.http import HttpClient, SourceUnreachable, user_agent
 from ops_index.sources.queue_times import BASE as QT_BASE
 from ops_index.sources.themeparks_wiki import BASE as TW_BASE
 
 SCHEDULE_WINDOW_DAYS = 30
 
-
-# --------------------------------------------------------------------------------------
-# Candidate parks (PLAN §7 M0 table). Source names are aliases we accept; matching is on
-# the normalised full name, never a substring, so "Legoland Billund" cannot match Windsor.
-# --------------------------------------------------------------------------------------
-@dataclass(frozen=True)
-class Candidate:
-    key: str
-    name: str
-    country: str
-    winter_ops: str  # as stated in PLAN.md; not verified by this script
-    qt_names: tuple[str, ...]
-    tw_names: tuple[str, ...]
-    tw_destination: str | None = None  # TW destination slug, to disambiguate shared names
-    search_hint: str = ""  # token used to list near-misses when nothing matches
-
-
-CANDIDATES: tuple[Candidate, ...] = (
-    Candidate(
-        "thorpe_park", "Thorpe Park", "UK", "No", ("Thorpe Park",), ("Thorpe Park",), None, "thorpe"
-    ),
-    Candidate(
-        "alton_towers",
-        "Alton Towers",
-        "UK",
-        "No",
-        ("Alton Towers",),
-        ("Alton Towers",),
-        None,
-        "alton",
-    ),
-    Candidate(
-        "chessington",
-        "Chessington World of Adventures",
-        "UK",
-        "No",
-        ("Chessington World of Adventures",),
-        ("Chessington World of Adventures",),
-        None,
-        "chessington",
-    ),
-    Candidate(
-        "legoland_windsor",
-        "Legoland Windsor",
-        "UK",
-        "No",
-        ("Legoland Windsor",),
-        ("Legoland Windsor",),
-        None,
-        "windsor",
-    ),
-    Candidate(
-        "paultons_park",
-        "Paultons Park",
-        "UK",
-        "No",
-        ("Paultons Park",),
-        ("Paultons Park",),
-        None,
-        "paultons",
-    ),
-    Candidate(
-        "blackpool_pleasure_beach",
-        "Blackpool Pleasure Beach",
-        "UK",
-        "No",
-        ("Blackpool Pleasure Beach",),
-        ("Blackpool Pleasure Beach",),
-        None,
-        "blackpool",
-    ),
-    Candidate(
-        "drayton_manor",
-        "Drayton Manor",
-        "UK",
-        "No",
-        ("Drayton Manor",),
-        ("Drayton Manor",),
-        None,
-        "drayton",
-    ),
-    Candidate(
-        "disneyland_paris",
-        "Disneyland Park (Paris)",
-        "FR",
-        "Yes",
-        ("Disneyland Park Paris",),
-        ("Disneyland Park",),
-        "dlp",
-        "disneyland",
-    ),
-    Candidate(
-        "disney_adventure_world",
-        "Walt Disney Studios Park (Paris; now Disney Adventure World)",
-        "FR",
-        "Yes",
-        ("Disney Adventure World Paris", "Walt Disney Studios Park"),
-        ("Disney Adventure World", "Walt Disney Studios Park"),
-        "dlp",
-        "adventure world",
-    ),
-    Candidate(
-        "parc_asterix",
-        "Parc Astérix",
-        "FR",
-        "Partial",
-        ("Parc Asterix",),
-        ("Parc Asterix",),
-        None,
-        "asterix",
-    ),
-    Candidate("efteling", "Efteling", "NL", "Yes", ("Efteling",), ("Efteling",), None, "efteling"),
-    Candidate(
-        "phantasialand",
-        "Phantasialand",
-        "DE",
-        "Yes",
-        ("Phantasialand",),
-        ("Phantasialand",),
-        None,
-        "phantasia",
-    ),
-    Candidate(
-        "europa_park",
-        "Europa-Park",
-        "DE",
-        "Yes",
-        ("Europa-Park",),
-        ("Europa-Park",),
-        "europapark",
-        "europa",
-    ),
-    Candidate(
-        "heide_park", "Heide Park", "DE", "No", ("Heide Park",), ("Heide Park",), None, "heide"
-    ),
-    Candidate(
-        "portaventura_park",
-        "PortAventura Park",
-        "ES",
-        "Partial",
-        ("PortAventura Park",),
-        ("PortAventura Park",),
-        "portaventuraworld",
-        "portaventura",
-    ),
-    Candidate(
-        "liseberg", "Liseberg", "SE", "Christmas", ("Liseberg",), ("Liseberg",), None, "liseberg"
-    ),
-    Candidate(
-        "gardaland", "Gardaland", "IT", "Partial", ("Gardaland",), ("Gardaland",), None, "gardaland"
-    ),
-    Candidate(
-        "toverland",
-        "Toverland",
-        "NL",
-        "Partial",
-        ("Toverland",),
-        ("Attractiepark Toverland", "Toverland"),
-        None,
-        "toverland",
-    ),
-)
+# Queue-Times' "continent" values mapped to our regions. Middle Eastern countries sit under "Asia"
+# on Queue-Times, so they are listed explicitly.
+_QT_CONTINENT = {
+    "Europe": "europe",
+    "North America": "north_america",
+    "South America": "south_america",
+    "Asia": "asia",
+    "Australia": "oceania",
+    "Oceania": "oceania",
+}
+_QT_MIDDLE_EAST = frozenset({"Saudi Arabia", "United Arab Emirates", "Qatar", "Israel", "Turkey"})
 
 
 def normalise(name: str) -> str:
@@ -197,7 +56,7 @@ def normalise(name: str) -> str:
 
 
 # --------------------------------------------------------------------------------------
-# Matching
+# Source park lists
 # --------------------------------------------------------------------------------------
 @dataclass(frozen=True)
 class QtPark:
@@ -205,6 +64,13 @@ class QtPark:
     name: str
     country: str
     group: str
+    continent: str = ""
+
+    @property
+    def region(self) -> str:
+        if self.country in _QT_MIDDLE_EAST:
+            return "middle_east"
+        return _QT_CONTINENT.get(self.continent, "unknown")
 
 
 @dataclass(frozen=True)
@@ -217,7 +83,7 @@ class TwPark:
 
 def parse_qt_parks(payload: list[dict[str, Any]]) -> list[QtPark]:
     return [
-        QtPark(int(p["id"]), p["name"], p.get("country", ""), group["name"])
+        QtPark(int(p["id"]), p["name"], p.get("country", ""), group["name"], p.get("continent", ""))
         for group in payload
         for p in group.get("parks", [])
     ]
@@ -229,38 +95,6 @@ def parse_tw_destinations(payload: dict[str, Any]) -> list[TwPark]:
         for d in payload.get("destinations", [])
         for p in d.get("parks", [])
     ]
-
-
-def match_qt(candidate: Candidate, parks: list[QtPark]) -> QtPark | None:
-    wanted = {normalise(n) for n in candidate.qt_names}
-    hits = [p for p in parks if normalise(p.name) in wanted]
-    return hits[0] if len(hits) == 1 else None
-
-
-def match_tw(candidate: Candidate, parks: list[TwPark]) -> TwPark | None:
-    wanted = {normalise(n) for n in candidate.tw_names}
-    hits = [
-        p
-        for p in parks
-        if normalise(p.name) in wanted
-        and (candidate.tw_destination is None or p.destination_slug == candidate.tw_destination)
-    ]
-    return hits[0] if len(hits) == 1 else None
-
-
-def near_misses(candidate: Candidate, qt: list[QtPark], tw: list[TwPark]) -> dict[str, list[str]]:
-    """Names containing the search hint, shown so a human can judge an unmatched park."""
-    hint = normalise(candidate.search_hint)
-    if not hint:
-        return {"queue_times": [], "themeparks_wiki": []}
-    return {
-        "queue_times": [f"{p.name} (id {p.id})" for p in qt if hint in normalise(p.name)],
-        "themeparks_wiki": [
-            f"{p.name} [{p.destination_slug}]"
-            for p in tw
-            if hint in normalise(p.name + p.destination_name)
-        ],
-    }
 
 
 # --------------------------------------------------------------------------------------
@@ -295,158 +129,151 @@ def count_tw_schedule_days(payload: dict[str, Any], today: date, window_days: in
 
 @dataclass
 class Row:
-    candidate: Candidate
-    qt: QtPark | None = None
-    tw: TwPark | None = None
+    park: Park
+    qt: QtPark | None = None  # the Queue-Times entry with our configured ID, if it still exists
+    tw: TwPark | None = None  # the ThemeParks.wiki entry with our configured ID, if it still exists
     qt_rides: int | None = None
     tw_attractions: int | None = None
     tw_schedule_days: int | None = None
     errors: list[str] = field(default_factory=list)
 
+    @property
+    def missing_sources(self) -> list[str]:
+        """Sources that config says list this park but which no longer do."""
+        out = []
+        if self.park.covers("queue_times") and self.qt is None:
+            out.append("Queue-Times")
+        if self.tw is None:
+            out.append("ThemeParks.wiki")
+        return out
 
-# --------------------------------------------------------------------------------------
-# HTTP
-# --------------------------------------------------------------------------------------
+
+def locate(park: Park, qt: Sequence[QtPark], tw: Sequence[TwPark]) -> Row:
+    """Find this park in each source by its configured ID. Never by name."""
+    by_qt = {p.id: p for p in qt}
+    by_tw = {p.id: p for p in tw}
+    return Row(
+        park,
+        qt=by_qt.get(park.queue_times_id) if park.queue_times_id is not None else None,
+        tw=by_tw.get(park.themeparks_wiki_id),
+    )
+
+
+def renamed(row: Row) -> list[str]:
+    """Source names that no longer resemble ours, for a human to check. Informational only."""
+    ours = normalise(row.park.name)
+    notes = []
+    for label, entry in (("Queue-Times", row.qt), ("ThemeParks.wiki", row.tw)):
+        if entry is None:
+            continue
+        theirs = normalise(entry.name)
+        if theirs and theirs not in ours and ours not in theirs:
+            notes.append(f"{label} calls it {entry.name!r}")
+    return notes
 
 
 # --------------------------------------------------------------------------------------
 # Rendering
 # --------------------------------------------------------------------------------------
 def _cell(v: object) -> str:
-    return "n/a" if v is None else str(v)
+    return "" if v is None else str(v)
 
 
 def render_markdown(
-    rows: list[Row],
-    qt_parks: list[QtPark],
-    tw_parks: list[TwPark],
+    rows: Sequence[Row],
+    qt_parks: Sequence[QtPark],
+    region: str | None,
     generated_on: date,
 ) -> str:
-    out: list[str] = []
-    out.append("# Source coverage matrix")
-    out.append("")
-    out.append(
+    out: list[str] = [
+        "# Source coverage",
+        "",
         f"Generated by `ops-index discover` on **{generated_on.isoformat()}** from the live "
-        "Queue-Times and ThemeParks.wiki endpoints. Regenerate it rather than editing by hand."
-    )
-    out.append("")
-    out.append("How to read it:")
-    out.append("")
-    out.append(
-        "- **QT ID / TW park ID**: the source's own identifier for the park. Blank means no match "
-        "by normalised name (see *Unmatched parks* below)."
-    )
-    out.append(
-        "- **QT rides / TW attractions**: how many rides the source lists *right now*. These are "
-        "source counts, not headline-ride counts; `headline` is decided in M2. TW counts only "
-        "`ATTRACTION` entities (not restaurants or shows)."
-    )
-    out.append(
-        f"- **TW schedule days**: distinct dates with an `OPERATING` entry in the next "
-        f"{SCHEDULE_WINDOW_DAYS} days. `0` means none was published for the window. For a park "
-        "closed for the season this is expected and says nothing about whether the source will "
-        "publish a schedule once the season is announced."
-    )
-    out.append("- **Winter ops** is as stated in PLAN.md and has not been verified here.")
-    out.append("")
-    out.append(
-        "| Park | Country | Winter ops (plan) | QT ID | TW park ID "
-        "| QT rides | TW attractions | TW schedule days |"
-    )
-    out.append("|---|---|---|---|---|---|---|---|")
-    for r in rows:
-        out.append(
-            "| "
-            + " | ".join(
-                [
-                    r.candidate.name,
-                    r.candidate.country,
-                    r.candidate.winter_ops,
-                    _cell(r.qt.id if r.qt else None).replace("n/a", ""),
-                    f"`{r.tw.id}`" if r.tw else "",
-                    _cell(r.qt_rides) if r.qt else "",
-                    _cell(r.tw_attractions) if r.tw else "",
-                    _cell(r.tw_schedule_days) if r.tw else "",
-                ]
-            )
-            + " |"
+        "Queue-Times and ThemeParks.wiki endpoints"
+        + (f", for region `{region}`" if region else "")
+        + ". Regenerate it rather than editing by hand.",
+        "",
+        "How to read it:",
+        "",
+        "- Each park is looked up in each source **by the ID in `config/parks.yaml`**, not by "
+        "name. A blank QT ID means Queue-Times doesn't list the park (by design in config).",
+        "- **QT rides / TW attractions** count what the source lists today, not headline rides. "
+        "TW counts only `ATTRACTION` entities.",
+        f"- **TW schedule days**: dates with published opening hours in the next "
+        f"{SCHEDULE_WINDOW_DAYS} days. `0` is normal for a park closed for the season.",
+        "",
+    ]
+    for reg in sorted({r.park.region for r in rows}):
+        group = sorted(
+            (r for r in rows if r.park.region == reg), key=lambda r: (r.park.operator, r.park.name)
         )
-    out.append("")
-
-    both = sum(1 for r in rows if r.qt and r.tw)
-    qt_only = sum(1 for r in rows if r.qt and not r.tw)
-    tw_only = sum(1 for r in rows if r.tw and not r.qt)
-    neither = sum(1 for r in rows if not r.qt and not r.tw)
-    out.append(
-        f"**Summary:** {len(rows)} candidates. Both sources: {both}. Queue-Times only: {qt_only}. "
-        f"ThemeParks.wiki only: {tw_only}. Neither: {neither}."
-    )
-    out.append("")
-
-    out.append("## Unmatched parks")
-    out.append("")
-    unmatched = [r for r in rows if not r.qt or not r.tw]
-    if not unmatched:
-        out.append("None: every candidate matched in both sources.")
-    else:
-        for r in unmatched:
-            missing = [s for s, v in (("Queue-Times", r.qt), ("ThemeParks.wiki", r.tw)) if not v]
-            out.append(f"- **{r.candidate.name}**: no match in {' and '.join(missing)}.")
-            nm = near_misses(r.candidate, qt_parks, tw_parks)
-            for label, key, absent in (
-                ("Queue-Times", "queue_times", r.qt is None),
-                ("ThemeParks.wiki", "themeparks_wiki", r.tw is None),
-            ):
-                if absent:
-                    found = nm[key]
-                    out.append(
-                        f"  - Possible near-misses in {label}: "
-                        f"{'; '.join(found) if found else 'none found'}."
-                    )
-    out.append("")
-
-    errors = [(r.candidate.name, e) for r in rows for e in r.errors]
-    out.append("## Request errors")
-    out.append("")
-    if not errors:
-        out.append("None.")
-    else:
-        out.append(
-            "These requests failed after retries; the affected cells above show `n/a`. "
-            "Re-run before relying on them."
-        )
+        out += [
+            f"## {reg.replace('_', ' ').title()} ({len(group)} parks)",
+            "",
+            "| Park | Country | Operator | QT ID | QT rides | TW attractions | TW schedule days |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        for r in group:
+            cells = [
+                r.park.name,
+                r.park.country,
+                r.park.operator,
+                _cell(r.park.queue_times_id),
+                _cell(r.qt_rides),
+                _cell(r.tw_attractions),
+                _cell(r.tw_schedule_days),
+            ]
+            out.append("| " + " | ".join(cells) + " |")
         out.append("")
-        for name, e in errors:
-            out.append(f"- {name}: {e}")
+
+    missing = [r for r in rows if r.missing_sources]
+    names = [(r, n) for r in rows if (n := renamed(r))]
+    errors = [(r.park.name, e) for r in rows for e in r.errors]
+    both = sum(1 for r in rows if r.qt and r.tw)
+    tw_only = sum(1 for r in rows if r.tw and not r.park.covers("queue_times"))
+    out += [
+        f"**Summary:** {len(rows)} parks. Listed by both sources: {both}. "
+        f"ThemeParks.wiki only, by design: {tw_only}. "
+        f"No longer listed where config expects them: {len(missing)}.",
+        "",
+        "## Parks a source no longer lists",
+        "",
+    ]
+    if missing:
+        out += ["These need attention: collection from that source has stopped for them.", ""]
+        out += [
+            f"- **{r.park.name}** (`{r.park.key}`): not found in {', '.join(r.missing_sources)}."
+            for r in missing
+        ]
+    else:
+        out.append("None: every configured ID is still listed.")
+    out += ["", "## Names that differ from ours", "", "For review only; matching is by ID.", ""]
+    out += [f"- {r.park.name}: {'; '.join(n)}" for r, n in names] or ["None."]
+    out += ["", "## Request errors", ""]
+    if errors:
+        out += ["These requests failed after retries; re-run before relying on them.", ""]
+        out += [f"- {name}: {e}" for name, e in errors]
+    else:
+        out.append("None.")
     out.append("")
 
-    matched_ids = {r.qt.id for r in rows if r.qt}
+    collected = {r.park.queue_times_id for r in rows if r.park.queue_times_id is not None}
     extras = sorted(
-        (p for p in qt_parks if p.id not in matched_ids and p.country in _EUROPE_COUNTRIES),
-        key=lambda p: (p.country, p.name),
+        (p for p in qt_parks if p.id not in collected and (region is None or p.region == region)),
+        key=lambda p: (p.region, p.group, p.name),
     )
-    out.append("## Other European parks Queue-Times lists (not in the candidate table)")
-    out.append("")
-    out.append(
-        "For the park-list decision at Gate 0. Presence here is not a recommendation; "
-        "ThemeParks.wiki coverage for these has not been checked."
-    )
-    out.append("")
-    out.append("| Park | Country | Operator group | QT ID |")
-    out.append("|---|---|---|---|")
-    for p in extras:
-        out.append(f"| {p.name} | {p.country} | {p.group} | {p.id} |")
+    out += [
+        "## Other parks Queue-Times lists that we don't collect",
+        "",
+        "For scope decisions. Presence here is not a recommendation, and ThemeParks.wiki coverage "
+        "for these has not been checked. Water parks are out of scope (ADR-009).",
+        "",
+        "| Park | Country | Region | Operator group | QT ID |",
+        "|---|---|---|---|---|",
+    ]
+    out += [f"| {p.name} | {p.country} | {p.region} | {p.group} | {p.id} |" for p in extras]
     out.append("")
     return "\n".join(out)
-
-
-_EUROPE_COUNTRIES = frozenset(
-    {
-        "England", "Scotland", "Wales", "Northern Ireland", "Ireland", "France", "Germany",
-        "Netherlands", "Belgium", "Spain", "Italy", "Sweden", "Denmark", "Norway", "Finland",
-        "Poland", "Austria", "Switzerland", "Portugal", "Czech Republic", "Hungary",
-    }
-)  # fmt: skip
 
 
 # --------------------------------------------------------------------------------------
@@ -454,13 +281,14 @@ _EUROPE_COUNTRIES = frozenset(
 # --------------------------------------------------------------------------------------
 def build_rows(
     client: HttpClient,
-    qt_parks: list[QtPark],
-    tw_parks: list[TwPark],
+    parks: Sequence[Park],
+    qt_parks: Sequence[QtPark],
+    tw_parks: Sequence[TwPark],
     today: date,
 ) -> list[Row]:
     rows: list[Row] = []
-    for cand in CANDIDATES:
-        row = Row(cand, qt=match_qt(cand, qt_parks), tw=match_tw(cand, tw_parks))
+    for park in parks:
+        row = locate(park, qt_parks, tw_parks)
         # A failure at one park must never stop the others.
         if row.qt:
             try:
@@ -488,11 +316,23 @@ def build_rows(
     return rows
 
 
-def run_discover(output: Path, client: HttpClient | None = None, today: date | None = None) -> int:
+def run_discover(
+    output: Path,
+    parks_path: Path = Path("config/parks.yaml"),
+    region: str | None = None,
+    client: HttpClient | None = None,
+    today: date | None = None,
+) -> int:
+    """Exit 0 when every configured park is still listed, 1 when one isn't or a list is down,
+    2 for a bad --region."""
+    if region is not None and region not in REGIONS:
+        print(f"error: region must be one of {', '.join(sorted(REGIONS))}")
+        return 2
     client = client or HttpClient(user_agent(os.environ.get("CONTACT_EMAIL")))
     today = today or date.today()
     if "CONTACT_EMAIL" not in os.environ:
         print("warning: CONTACT_EMAIL is not set; the User-Agent has no contact address.")
+    parks = [p for p in load_parks(parks_path) if region is None or p.region == region]
 
     try:
         qt_parks = parse_qt_parks(client.get_json(f"{QT_BASE}/parks.json"))
@@ -505,14 +345,11 @@ def run_discover(output: Path, client: HttpClient | None = None, today: date | N
         print(f"error: ThemeParks.wiki destinations unreachable ({e}). Nothing written.")
         return 1
 
-    rows = build_rows(client, qt_parks, tw_parks, today)
+    rows = build_rows(client, parks, qt_parks, tw_parks, today)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(render_markdown(rows, qt_parks, tw_parks, today), encoding="utf-8")
-    print(f"Wrote {output} ({client.requests_made} requests).")
+    output.write_text(render_markdown(rows, qt_parks, region, today), encoding="utf-8")
+    print(f"Wrote {output} ({client.requests_made} requests, {len(rows)} parks).")
     for r in rows:
-        if not r.qt or not r.tw:
-            print(
-                f"  unmatched: {r.candidate.name} "
-                f"(QT={'yes' if r.qt else 'no'}, TW={'yes' if r.tw else 'no'})"
-            )
-    return 0
+        if r.missing_sources:
+            print(f"  NOT LISTED: {r.park.name} ({r.park.key}) in {', '.join(r.missing_sources)}")
+    return 1 if any(r.missing_sources for r in rows) else 0

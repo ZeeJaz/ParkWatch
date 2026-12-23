@@ -1,6 +1,6 @@
 """Command-line entry point: `ops-index <command>`.
 
-Only `discover` exists at M0. The other commands named in PLAN §4 arrive in later milestones.
+Commands: discover, collect, schedules, health. The rest named in PLAN §4 arrive later.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ from datetime import date
 from pathlib import Path
 
 from ops_index import __version__
+from ops_index.config import REGIONS
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -23,18 +24,31 @@ def build_parser() -> argparse.ArgumentParser:
 
     discover = sub.add_parser(
         "discover",
-        help="Match candidate parks against both sources; write the coverage matrix.",
+        help="Check that every configured park is still listed by each source; write coverage.",
         description=(
-            "Calls each source's park-list endpoint once, matches the candidate parks by name, "
-            "then makes one request per matched park per endpoint (1s apart) to count rides and "
-            "check schedules. Writes docs/coverage.md. Needs live network access."
+            "Looks up every park in config/parks.yaml in each source by its configured ID, counts "
+            "the rides it lists and the days of published hours, and lists parks the sources "
+            "carry that we don't collect. One request per park per endpoint, 1 second apart. "
+            "Exits 1 if any configured park is no longer listed. Needs live network access."
         ),
     )
     discover.add_argument(
         "--output",
         type=Path,
         default=Path("docs/coverage.md"),
-        help="Where to write the coverage matrix (default: docs/coverage.md).",
+        help="Where to write the coverage report (default: docs/coverage.md).",
+    )
+    discover.add_argument(
+        "--region",
+        choices=sorted(REGIONS),
+        default=None,
+        help="Only this region (default: every region).",
+    )
+    discover.add_argument(
+        "--parks",
+        type=Path,
+        default=Path("config/parks.yaml"),
+        help="Park configuration (default: config/parks.yaml).",
     )
 
     collect = sub.add_parser(
@@ -129,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "discover":
         from ops_index.discover import run_discover
 
-        return run_discover(args.output)
+        return run_discover(args.output, args.parks, args.region)
     if args.command == "collect":
         from ops_index.collect_cli import run_collect_command
 

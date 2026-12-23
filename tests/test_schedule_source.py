@@ -18,7 +18,7 @@ THORPE_ID = "b08d9272-d070-4580-9fcd-375270b191a7"
 
 
 def park(key: str, tw_id: str, tz: str) -> Park:
-    return Park(key, key, "XX", 1, tw_id, tz, 0.0, 0.0, "No")
+    return Park(key, key, "XX", 1, tw_id, tz, 0.0, 0.0, "europe")
 
 
 DLP = park("disneyland_paris", DLP_ID, "Europe/Paris")

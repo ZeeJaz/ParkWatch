@@ -1,9 +1,15 @@
 # Backlog
 
-Items agreed but deliberately not scheduled. Nothing here is in scope for the MVP.
+Items agreed but deliberately not scheduled.
 
 | Item | Why it is parked | Revisit when |
 |---|---|---|
-| **Drayton Manor** | Not listed by Queue-Times or ThemeParks.wiki as of 2026-12-21 (`docs/coverage.md`). The plan's table named it as a mid-size UK park. | Re-run `ops-index discover` periodically. Add it if either source starts listing it, or consider another UK mid-size park (Flamingoland is on Queue-Times; ThemeParks.wiki coverage unchecked). |
-| **Parks outside Europe** | Owner wants to expand beyond Europe, after the MVP is running. | After Gate 1 (collector stable) at the earliest. It would change the index's name and scope and affect polling-window logic, so it needs its own ADR. |
-| **Other European parks on Queue-Times** | About 40 more are listed in `docs/coverage.md`. ThemeParks.wiki coverage is unchecked. | When the 17-park MVP is stable. Ride availability can't be compared without a second source. |
+| **Drayton Manor** | Not listed by Queue-Times or ThemeParks.wiki (checked 2026-12-21 and 2026-12-23). The original plan named it as a mid-size UK park. | Re-run `ops-index discover` occasionally. Add it if either source starts listing it, or consider another UK mid-size park (Flamingoland is on Queue-Times). |
+| **Holiday World** | Requested for the global expansion (ADR-009), but not listed by Queue-Times or ThemeParks.wiki (checked 2026-12-23). | As for Drayton Manor. A third source would mean new terms to check and new code. |
+| **Water parks** | Out of scope by decision (ADR-009): short summer seasons, and "downtime" doesn't mean the same as on rides. About 20 are listed in the requested groups (Hurricane Harbor, Aquatica, Volcano Bay, Typhoon Lagoon and others). | If you want summer coverage. They would be collected but kept out of league tables. Their history can't be backfilled. |
+| **Other parks the sources list** | `docs/coverage.md` lists every Queue-Times park we don't collect, by region (for example the Merlin and Compagnie des Alpes parks in Europe, and the Village Roadshow parks in Australia). | When the 70-park set is stable (after Gate 1). |
+| **Parks closed for the season with no rides listed** | Six Flags Great Escape, La Ronde (both sources) and Worlds of Fun (ThemeParks.wiki) list no rides in winter. Today that's a FAIL in the run summary, and it will flag in the daily health issue. | Decision pending (ADR-009, step 3). Fix before Gate 1 so the seven clean days aren't counted against parks that are simply closed. |
+
+## Done (moved out of the backlog)
+
+- **Parks outside Europe:** in scope since 2026-12-23 (ADR-009).

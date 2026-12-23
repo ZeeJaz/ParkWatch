@@ -24,7 +24,7 @@ PARK = Park(
     timezone="Europe/Paris",
     latitude=48.87,
     longitude=2.77,
-    winter_ops="Yes",
+    region="europe",
 )
 
 

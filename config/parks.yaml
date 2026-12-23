@@ -1,202 +1,862 @@
-# Parks in scope for the ParkWatch (MVP list, approved at Gate 0, 2026-12-21).
+# Parks in scope for ParkWatch.
 #
-# Generated from the live Queue-Times and ThemeParks.wiki park lists on 2026-12-21 using the same
-# matching as `ops-index discover`; see docs/coverage.md. Edit by hand only with a reason in an ADR.
+# 17 European parks approved at Gate 0 (2026-12-21) plus 53 added for the global expansion
+# (ADR-009, 2026-12-23). Theme parks only. Built by a one-off script from the live Queue-Times and
+# ThemeParks.wiki lists using a hand-reviewed match table, because park names differ between the
+# sources. Edit by hand only with a reason in an ADR.
 #
 # Fields
-#   key             internal park_id used in raw/ paths and all tables (PLAN §5.1). Never change once data exists.
-#   queue_times_id  Queue-Times park id (int)
-#   themeparks_wiki_id  ThemeParks.wiki park entity id
-#   timezone        IANA zone, used for operating windows and local-time analysis (store UTC, analyse local)
-#   latitude/longitude  as published by Queue-Times; used for Open-Meteo in M2.4
-#   winter_ops      as stated in PLAN.md §7. NOT verified by data.
-#   season          deliberately null: opening dates are not sourced yet, and are not to be guessed.
-#                   Fill in from an official source or the ThemeParks.wiki schedule (M1.5).
+#   key                 internal park_id used in raw/ paths and every table. Never change it once data
+#                       exists: the 17 original keys are unchanged.
+#   name, country       display name and ISO country code
+#   region              europe | north_america | asia | middle_east | oceania
+#   operator            the operating group, for grouping only (Cedar Fair parks are now Six Flags)
+#   queue_times_id      Queue-Times park id, or null when Queue-Times does not list the park
+#   themeparks_wiki_id  ThemeParks.wiki park entity id (required)
+#   timezone            IANA zone from ThemeParks.wiki, which is the source of truth. Queue-Times
+#                       disagrees for 3 parks (ADR-009). Store UTC, analyse local.
+#   latitude/longitude  from ThemeParks.wiki. Queue-Times' coordinates were used for the original 17
+#                       and are within 1.3 km of these; for Epic Universe Queue-Times' longitude
+#                       has the wrong sign. Used for Open-Meteo in M2.4.
+#   season              deliberately null; operating hours come from the stored schedules.
 
 parks:
   - key: thorpe_park
     name: "Thorpe Park"
-    country: UK
+    country: GB
+    region: europe
+    operator: "Merlin"
     queue_times_id: 2
     themeparks_wiki_id: b08d9272-d070-4580-9fcd-375270b191a7
     timezone: Europe/London
-    latitude: 51.4039456
-    longitude: -0.5143332
-    winter_ops: "No"
+    latitude: 51.407605
+    longitude: -0.507949
     season: null
 
   - key: alton_towers
     name: "Alton Towers"
-    country: UK
+    country: GB
+    region: europe
+    operator: "Merlin"
     queue_times_id: 1
     themeparks_wiki_id: 0d8ea921-37b1-4a9a-b8ef-5b45afea847b
     timezone: Europe/London
-    latitude: 52.9874651
-    longitude: -1.8864769
-    winter_ops: "No"
+    latitude: 52.993137
+    longitude: -1.894724
     season: null
 
   - key: chessington
     name: "Chessington World of Adventures"
-    country: UK
+    country: GB
+    region: europe
+    operator: "Merlin"
     queue_times_id: 3
     themeparks_wiki_id: ae959d1f-9fcc-4aab-8063-71e641fa57f4
     timezone: Europe/London
-    latitude: 51.3478981
-    longitude: -0.3173283
-    winter_ops: "No"
+    latitude: 51.346701
+    longitude: -0.318867
     season: null
 
   - key: legoland_windsor
     name: "Legoland Windsor"
-    country: UK
+    country: GB
+    region: europe
+    operator: "Merlin"
     queue_times_id: 27
     themeparks_wiki_id: a4f71074-e616-4de4-9278-72fdecbdc995
     timezone: Europe/London
-    latitude: 51.4634423
-    longitude: -0.649915
-    winter_ops: "No"
+    latitude: 51.463481
+    longitude: -0.645908
     season: null
 
   - key: paultons_park
     name: "Paultons Park"
-    country: UK
+    country: GB
+    region: europe
+    operator: "Paultons"
     queue_times_id: 49
     themeparks_wiki_id: 6535c36f-ea51-4156-824e-f304b27fb1f6
     timezone: Europe/London
-    latitude: 50.948542
-    longitude: -1.552557
-    winter_ops: "No"
+    latitude: 50.948218
+    longitude: -1.552302
     season: null
 
   - key: blackpool_pleasure_beach
     name: "Blackpool Pleasure Beach"
-    country: UK
+    country: GB
+    region: europe
+    operator: "Blackpool Pleasure Beach"
     queue_times_id: 273
     themeparks_wiki_id: 3782a489-b9ca-428f-8bb5-4de4fc38d815
     timezone: Europe/London
-    latitude: 53.790278
-    longitude: -3.055556
-    winter_ops: "No"
+    latitude: 53.7935
+    longitude: -3.0559
     season: null
 
   - key: disneyland_paris
     name: "Disneyland Park"
     country: FR
+    region: europe
+    operator: "Disney"
     queue_times_id: 4
     themeparks_wiki_id: dae968d5-630d-4719-8b06-3d107e944401
     timezone: Europe/Paris
-    latitude: 48.8722344
-    longitude: 2.7758079
-    winter_ops: "Yes"
+    latitude: 48.870205
+    longitude: 2.779913
     season: null
 
   - key: disney_adventure_world
     name: "Disney Adventure World"
     country: FR
+    region: europe
+    operator: "Disney"
     queue_times_id: 28
     themeparks_wiki_id: ca888437-ebb4-4d50-aed2-d227f7096968
     timezone: Europe/Paris
-    latitude: 48.8673
-    longitude: 2.779008
-    winter_ops: "Yes"
+    latitude: 48.868391
+    longitude: 2.780802
     season: null
 
   - key: parc_asterix
     name: "Parc Astérix"
     country: FR
+    region: europe
+    operator: "Compagnie des Alpes"
     queue_times_id: 9
     themeparks_wiki_id: 9e938687-fd99-46f3-986a-1878210378f8
     timezone: Europe/Paris
-    latitude: 49.1341839
-    longitude: 2.5712301
-    winter_ops: Partial
+    latitude: 49.13675
+    longitude: 2.573816
     season: null
 
   - key: efteling
     name: "Efteling"
     country: NL
+    region: europe
+    operator: "Efteling"
     queue_times_id: 160
     themeparks_wiki_id: 30713cf6-69a9-47c9-a505-52bb965f01be
-    timezone: Europe/Amsterdam  # override: Queue-Times lists Europe/Berlin (same offset and DST rules)
-    latitude: 51.650278
-    longitude: 5.048056
-    winter_ops: "Yes"
+    timezone: Europe/Amsterdam
+    latitude: 51.649515
+    longitude: 5.043776
     season: null
 
   - key: phantasialand
     name: "Phantasialand"
     country: DE
+    region: europe
+    operator: "Phantasialand"
     queue_times_id: 56
     themeparks_wiki_id: abb67808-61e3-49ef-996c-1b97ed64fac6
     timezone: Europe/Berlin
-    latitude: 50.8
-    longitude: 6.879444
-    winter_ops: "Yes"
+    latitude: 50.798995
+    longitude: 6.879291
     season: null
 
   - key: europa_park
     name: "Europa-Park"
     country: DE
+    region: europe
+    operator: "Europa-Park"
     queue_times_id: 51
     themeparks_wiki_id: 639738d3-9574-4f60-ab5b-4c392901320b
     timezone: Europe/Berlin
-    latitude: 48.268333
-    longitude: 7.720833
-    winter_ops: "Yes"
+    latitude: 48.267052
+    longitude: 7.72201
     season: null
 
   - key: heide_park
     name: "Heide Park"
     country: DE
+    region: europe
+    operator: "Merlin"
     queue_times_id: 25
     themeparks_wiki_id: 66e12a41-3a09-40cd-8f55-8d335d9d7d93
     timezone: Europe/Berlin
-    latitude: 53.0236683
-    longitude: 9.8781907
-    winter_ops: "No"
+    latitude: 53.022268
+    longitude: 9.872393
     season: null
 
   - key: portaventura_park
     name: "PortAventura Park"
     country: ES
+    region: europe
+    operator: "PortAventura World"
     queue_times_id: 19
     themeparks_wiki_id: 32608bdc-b3fa-478e-a8c0-9dde197a4212
     timezone: Europe/Madrid
-    latitude: 41.0878286
-    longitude: 1.1572475
-    winter_ops: Partial
+    latitude: 41.098679
+    longitude: 1.151773
     season: null
 
   - key: liseberg
     name: "Liseberg"
     country: SE
+    region: europe
+    operator: "Liseberg"
     queue_times_id: 11
     themeparks_wiki_id: 93142d7e-024a-4877-9c72-f8e904a37c0c
     timezone: Europe/Stockholm
-    latitude: 57.6952191
-    longitude: 11.9924641
-    winter_ops: Christmas
+    latitude: 57.694517
+    longitude: 11.993695
     season: null
 
   - key: gardaland
     name: "Gardaland"
     country: IT
+    region: europe
+    operator: "Merlin"
     queue_times_id: 12
     themeparks_wiki_id: 043211c0-76f2-4456-89f8-4001be01018d
     timezone: Europe/Rome
-    latitude: 45.4550142
-    longitude: 10.7137527
-    winter_ops: Partial
+    latitude: 45.450228
+    longitude: 10.716244
     season: null
 
   - key: toverland
     name: "Toverland"
     country: NL
+    region: europe
+    operator: "Toverland"
     queue_times_id: 305
     themeparks_wiki_id: f4bd1a23-44f0-444b-a91c-8d24f6ec5b1f
     timezone: Europe/Amsterdam
-    latitude: 51.396
-    longitude: 5.986
-    winter_ops: Partial
+    latitude: 51.398207
+    longitude: 5.983826
+    season: null
+
+  - key: magic_kingdom
+    name: "Magic Kingdom"
+    country: US
+    region: north_america
+    operator: "Disney"
+    queue_times_id: 6
+    themeparks_wiki_id: 75ea578a-adc8-4116-a54d-dccb60765ef9
+    timezone: America/New_York
+    latitude: 28.416004
+    longitude: -81.58119
+    season: null
+
+  - key: epcot
+    name: "EPCOT"
+    country: US
+    region: north_america
+    operator: "Disney"
+    queue_times_id: 5
+    themeparks_wiki_id: 47f90d2c-e191-4239-a466-5892ef59a88b
+    timezone: America/New_York
+    latitude: 28.37623
+    longitude: -81.549405
+    season: null
+
+  - key: hollywood_studios
+    name: "Disney's Hollywood Studios"
+    country: US
+    region: north_america
+    operator: "Disney"
+    queue_times_id: 7
+    themeparks_wiki_id: 288747d1-8b4f-4a64-867e-ea7c9b27bad8
+    timezone: America/New_York
+    latitude: 28.358411
+    longitude: -81.558689
+    season: null
+
+  - key: animal_kingdom
+    name: "Disney's Animal Kingdom"
+    country: US
+    region: north_america
+    operator: "Disney"
+    queue_times_id: 8
+    themeparks_wiki_id: 1c84a229-8862-4648-9c71-378ddd2c7693
+    timezone: America/New_York
+    latitude: 28.355384
+    longitude: -81.59009
+    season: null
+
+  - key: disneyland_anaheim
+    name: "Disneyland Park (Anaheim)"
+    country: US
+    region: north_america
+    operator: "Disney"
+    queue_times_id: 16
+    themeparks_wiki_id: 7340550b-c14d-4def-80bb-acdb51d49a66
+    timezone: America/Los_Angeles
+    latitude: 33.809555
+    longitude: -117.918953
+    season: null
+
+  - key: california_adventure
+    name: "Disney California Adventure"
+    country: US
+    region: north_america
+    operator: "Disney"
+    queue_times_id: 17
+    themeparks_wiki_id: 832fcd51-ea19-4e77-85c7-75d5843b127c
+    timezone: America/Los_Angeles
+    latitude: 33.80878
+    longitude: -117.918935
+    season: null
+
+  - key: tokyo_disneyland
+    name: "Tokyo Disneyland"
+    country: JP
+    region: asia
+    operator: "Disney"
+    queue_times_id: 274
+    themeparks_wiki_id: 3cc919f1-d16d-43e0-8c3f-1dd269bd1a42
+    timezone: Asia/Tokyo
+    latitude: 35.632896
+    longitude: 139.880394
+    season: null
+
+  - key: tokyo_disneysea
+    name: "Tokyo DisneySea"
+    country: JP
+    region: asia
+    operator: "Disney"
+    queue_times_id: 275
+    themeparks_wiki_id: 67b290d5-3478-4f23-b601-2f8fb71ba803
+    timezone: Asia/Tokyo
+    latitude: 35.626411
+    longitude: 139.885099
+    season: null
+
+  - key: shanghai_disneyland
+    name: "Shanghai Disneyland"
+    country: CN
+    region: asia
+    operator: "Disney"
+    queue_times_id: 30
+    themeparks_wiki_id: ddc4357c-c148-4b36-9888-07894fe75e83
+    timezone: Asia/Shanghai
+    latitude: 31.143056
+    longitude: 121.65832
+    season: null
+
+  - key: hong_kong_disneyland
+    name: "Hong Kong Disneyland"
+    country: HK
+    region: asia
+    operator: "Disney"
+    queue_times_id: 31
+    themeparks_wiki_id: bd0eb47b-2f02-4d4d-90fa-cb3a68988e3b
+    timezone: Asia/Hong_Kong
+    latitude: 22.313084
+    longitude: 114.044584
+    season: null
+
+  - key: universal_studios_florida
+    name: "Universal Studios Florida"
+    country: US
+    region: north_america
+    operator: "Universal"
+    queue_times_id: 65
+    themeparks_wiki_id: eb3f4560-2383-4a36-9152-6b3e5ed6bc57
+    timezone: America/New_York
+    latitude: 28.477986
+    longitude: -81.468386
+    season: null
+
+  - key: islands_of_adventure
+    name: "Universal Islands of Adventure"
+    country: US
+    region: north_america
+    operator: "Universal"
+    queue_times_id: 64
+    themeparks_wiki_id: 267615cc-8943-4c2a-ae2c-5da728ca591f
+    timezone: America/New_York
+    latitude: 28.471778
+    longitude: -81.470832
+    season: null
+
+  - key: epic_universe
+    name: "Universal Epic Universe"
+    country: US
+    region: north_america
+    operator: "Universal"
+    queue_times_id: 334
+    themeparks_wiki_id: 12dbb85b-265f-44e6-bccf-f1faa17211fc
+    timezone: America/New_York
+    latitude: 28.441445
+    longitude: -81.448674
+    season: null
+
+  - key: universal_studios_hollywood
+    name: "Universal Studios Hollywood"
+    country: US
+    region: north_america
+    operator: "Universal"
+    queue_times_id: 66
+    themeparks_wiki_id: bc4005c5-8c7e-41d7-b349-cdddf1796427
+    timezone: America/Los_Angeles
+    latitude: 34.138143
+    longitude: -118.353295
+    season: null
+
+  - key: universal_studios_japan
+    name: "Universal Studios Japan"
+    country: JP
+    region: asia
+    operator: "Universal"
+    queue_times_id: 284
+    themeparks_wiki_id: 47f61fac-7586-41ac-ae80-61c9257cf33e
+    timezone: Asia/Tokyo
+    latitude: 34.6654
+    longitude: 135.4324
+    season: null
+
+  - key: universal_studios_beijing
+    name: "Universal Studios Beijing"
+    country: CN
+    region: asia
+    operator: "Universal"
+    queue_times_id: 328
+    themeparks_wiki_id: 68e1d8f0-ed42-4351-af25-160421e37ce0
+    timezone: Asia/Shanghai
+    latitude: 39.852038
+    longitude: 116.668036
+    season: null
+
+  - key: universal_studios_singapore
+    name: "Universal Studios Singapore"
+    country: SG
+    region: asia
+    operator: "Universal"
+    queue_times_id: null  # Queue-Times does not list this park
+    themeparks_wiki_id: f95d7f76-2024-4510-b799-26e122d0e448
+    timezone: Asia/Singapore
+    latitude: 1.254
+    longitude: 103.8239
+    season: null
+
+  - key: cedar_point
+    name: "Cedar Point"
+    country: US
+    region: north_america
+    operator: "Six Flags (Cedar Fair)"
+    queue_times_id: 50
+    themeparks_wiki_id: c8299e1a-0098-4677-8ead-dd0da204f8dc
+    timezone: America/New_York
+    latitude: 41.482613
+    longitude: -82.684238
+    season: null
+
+  - key: kings_island
+    name: "Kings Island"
+    country: US
+    region: north_america
+    operator: "Six Flags (Cedar Fair)"
+    queue_times_id: 60
+    themeparks_wiki_id: a0df8d87-7f72-4545-a58d-eb8aa76f914b
+    timezone: America/New_York
+    latitude: 39.341893
+    longitude: -84.269073
+    season: null
+
+  - key: kings_dominion
+    name: "Kings Dominion"
+    country: US
+    region: north_america
+    operator: "Six Flags (Cedar Fair)"
+    queue_times_id: 62
+    themeparks_wiki_id: 95162318-b955-4b7e-b601-a99033aa0279
+    timezone: America/New_York
+    latitude: 37.838349
+    longitude: -77.443601
+    season: null
+
+  - key: carowinds
+    name: "Carowinds"
+    country: US
+    region: north_america
+    operator: "Six Flags (Cedar Fair)"
+    queue_times_id: 59
+    themeparks_wiki_id: 24cdcaa8-0500-4340-9725-992865eb18d6
+    timezone: America/New_York
+    latitude: 35.101878
+    longitude: -80.942251
+    season: null
+
+  - key: canadas_wonderland
+    name: "Canada's Wonderland"
+    country: CA
+    region: north_america
+    operator: "Six Flags (Cedar Fair)"
+    queue_times_id: 58
+    themeparks_wiki_id: 66f5d97a-a530-40bf-a712-a6317c96b06d
+    timezone: America/Toronto
+    latitude: 43.83771
+    longitude: -79.540838
+    season: null
+
+  - key: knotts_berry_farm
+    name: "Knott's Berry Farm"
+    country: US
+    region: north_america
+    operator: "Six Flags (Cedar Fair)"
+    queue_times_id: 61
+    themeparks_wiki_id: 0a6123bb-1e8c-4b18-a2d3-2696cf2451f5
+    timezone: America/Los_Angeles
+    latitude: 33.845208
+    longitude: -118.000045
+    season: null
+
+  - key: californias_great_america
+    name: "California's Great America"
+    country: US
+    region: north_america
+    operator: "Six Flags (Cedar Fair)"
+    queue_times_id: 57
+    themeparks_wiki_id: bdf9b533-144c-4b78-aa2f-5173c5ce5e85
+    timezone: America/Los_Angeles
+    latitude: 37.395522
+    longitude: -121.972051
+    season: null
+
+  - key: dorney_park
+    name: "Dorney Park"
+    country: US
+    region: north_america
+    operator: "Six Flags (Cedar Fair)"
+    queue_times_id: 69
+    themeparks_wiki_id: 19d7f29b-e2e7-4c95-bd12-2d4e37d14ccf
+    timezone: America/New_York
+    latitude: 40.579241
+    longitude: -75.531778
+    season: null
+
+  - key: valleyfair
+    name: "Valleyfair"
+    country: US
+    region: north_america
+    operator: "Six Flags (Cedar Fair)"
+    queue_times_id: 68
+    themeparks_wiki_id: 1989dca9-c8d3-43b8-b0dd-e5575f692b95
+    timezone: America/Chicago
+    latitude: 44.7977
+    longitude: -93.4399
+    season: null
+
+  - key: worlds_of_fun
+    name: "Worlds of Fun"
+    country: US
+    region: north_america
+    operator: "Six Flags (Cedar Fair)"
+    queue_times_id: 63
+    themeparks_wiki_id: bb731eae-7bd3-4713-bd7b-89d79b031743
+    timezone: America/Chicago
+    latitude: 39.1746
+    longitude: -94.4886
+    season: null
+
+  - key: michigans_adventure
+    name: "Michigan's Adventure"
+    country: US
+    region: north_america
+    operator: "Six Flags (Cedar Fair)"
+    queue_times_id: 70
+    themeparks_wiki_id: e9805d65-edad-4700-8942-946e6a2b4784
+    timezone: America/Detroit
+    latitude: 43.3411
+    longitude: -86.2625
+    season: null
+
+  - key: six_flags_magic_mountain
+    name: "Six Flags Magic Mountain"
+    country: US
+    region: north_america
+    operator: "Six Flags"
+    queue_times_id: 32
+    themeparks_wiki_id: c6073ab0-83aa-4e25-8d60-12c8f25684bc
+    timezone: America/Los_Angeles
+    latitude: 34.424234
+    longitude: -118.597645
+    season: null
+
+  - key: six_flags_great_adventure
+    name: "Six Flags Great Adventure"
+    country: US
+    region: north_america
+    operator: "Six Flags"
+    queue_times_id: 37
+    themeparks_wiki_id: 556f0126-8082-4b66-aeee-1e3593fed188
+    timezone: America/New_York
+    latitude: 40.136231
+    longitude: -74.440492
+    season: null
+
+  - key: six_flags_great_america
+    name: "Six Flags Great America"
+    country: US
+    region: north_america
+    operator: "Six Flags"
+    queue_times_id: 38
+    themeparks_wiki_id: 15805a4d-4023-4702-b9f2-3d3cab2e0c1e
+    timezone: America/Chicago
+    latitude: 42.36723
+    longitude: -87.933882
+    season: null
+
+  - key: six_flags_over_texas
+    name: "Six Flags Over Texas"
+    country: US
+    region: north_america
+    operator: "Six Flags"
+    queue_times_id: 34
+    themeparks_wiki_id: 4535960b-45fb-49fb-a38a-59cf602a0a9c
+    timezone: America/Chicago
+    latitude: 32.756885
+    longitude: -97.069603
+    season: null
+
+  - key: six_flags_over_georgia
+    name: "Six Flags Over Georgia"
+    country: US
+    region: north_america
+    operator: "Six Flags"
+    queue_times_id: 35
+    themeparks_wiki_id: 0c7ab128-259a-4390-93b9-d2e0233dfc16
+    timezone: America/New_York
+    latitude: 33.768859
+    longitude: -84.550096
+    season: null
+
+  - key: six_flags_fiesta_texas
+    name: "Six Flags Fiesta Texas"
+    country: US
+    region: north_america
+    operator: "Six Flags"
+    queue_times_id: 39
+    themeparks_wiki_id: 8be1e984-1e5f-40d0-a750-ce8e4dc2e87c
+    timezone: America/Chicago
+    latitude: 29.597864
+    longitude: -98.61023
+    season: null
+
+  - key: six_flags_new_england
+    name: "Six Flags New England"
+    country: US
+    region: north_america
+    operator: "Six Flags"
+    queue_times_id: 43
+    themeparks_wiki_id: d553882d-5316-4fca-9530-cc898258aec0
+    timezone: America/New_York
+    latitude: 42.037503
+    longitude: -72.613969
+    season: null
+
+  - key: six_flags_discovery_kingdom
+    name: "Six Flags Discovery Kingdom"
+    country: US
+    region: north_america
+    operator: "Six Flags"
+    queue_times_id: 33
+    themeparks_wiki_id: 3237a0c2-8e35-4a1c-9356-a319d5988e7c
+    timezone: America/Los_Angeles
+    latitude: 38.13836
+    longitude: -122.234359
+    season: null
+
+  - key: six_flags_darien_lake
+    name: "Six Flags Darien Lake"
+    country: US
+    region: north_america
+    operator: "Six Flags"
+    queue_times_id: 281
+    themeparks_wiki_id: ab49b801-9b07-4cbc-9b3e-9896e538872e
+    timezone: America/New_York
+    latitude: 42.92837
+    longitude: -78.38416
+    season: null
+
+  - key: six_flags_great_escape
+    name: "Six Flags Great Escape"
+    country: US
+    region: north_america
+    operator: "Six Flags"
+    queue_times_id: 45
+    themeparks_wiki_id: 000c724a-cd0f-41a1-b355-f764902c2b55
+    timezone: America/New_York
+    latitude: 43.350602
+    longitude: -73.688714
+    season: null
+
+  - key: six_flags_frontier_city
+    name: "Six Flags Frontier City"
+    country: US
+    region: north_america
+    operator: "Six Flags"
+    queue_times_id: 282
+    themeparks_wiki_id: 589627eb-fe16-4373-a2db-08d73805fb1f
+    timezone: America/Chicago
+    latitude: 35.584769
+    longitude: -97.440637
+    season: null
+
+  - key: six_flags_mexico
+    name: "Six Flags Mexico"
+    country: MX
+    region: north_america
+    operator: "Six Flags"
+    queue_times_id: 47
+    themeparks_wiki_id: d67e40f9-9c02-4bfe-8ee1-b714deda9906
+    timezone: America/Mexico_City
+    latitude: 19.294251
+    longitude: -99.208738
+    season: null
+
+  - key: la_ronde
+    name: "La Ronde"
+    country: CA
+    region: north_america
+    operator: "Six Flags"
+    queue_times_id: 48
+    themeparks_wiki_id: d2bef7bc-f9fc-4272-a6f1-2539d7413911
+    timezone: America/Toronto
+    latitude: 45.523946
+    longitude: -73.53497
+    season: null
+
+  - key: six_flags_qiddiya_city
+    name: "Six Flags Qiddiya City"
+    country: SA
+    region: middle_east
+    operator: "Six Flags"
+    queue_times_id: 335
+    themeparks_wiki_id: 324a4b89-e6c6-47d8-aeb4-aa8aea1fd578
+    timezone: Asia/Riyadh
+    latitude: 24.5876
+    longitude: 46.3327
+    season: null
+
+  - key: six_flags_america
+    name: "Six Flags America"
+    country: US
+    region: north_america
+    operator: "Six Flags"
+    queue_times_id: null  # Queue-Times does not list this park
+    themeparks_wiki_id: d4c88416-3361-494d-8905-23a83e9cb091
+    timezone: America/New_York
+    latitude: 38.9012
+    longitude: -76.7714
+    season: null
+
+  - key: mid_america_parks
+    name: "Mid-America Parks"
+    country: US
+    region: north_america
+    operator: "Six Flags"
+    queue_times_id: 36
+    themeparks_wiki_id: 815e6367-9bbe-449e-a639-a093e216188f
+    timezone: America/Chicago
+    latitude: 38.5128
+    longitude: -90.6724
+    season: null
+
+  - key: dollywood
+    name: "Dollywood"
+    country: US
+    region: north_america
+    operator: "Herschend"
+    queue_times_id: 55
+    themeparks_wiki_id: 7502308a-de08-41a3-b997-961f8275ab3c
+    timezone: America/New_York
+    latitude: 35.794496
+    longitude: -83.530368
+    season: null
+
+  - key: silver_dollar_city
+    name: "Silver Dollar City"
+    country: US
+    region: north_america
+    operator: "Herschend"
+    queue_times_id: 10
+    themeparks_wiki_id: d21fac4f-1099-4461-849c-0f8e0d6e85a6
+    timezone: America/Chicago
+    latitude: 36.604152
+    longitude: -93.29991
+    season: null
+
+  - key: hersheypark
+    name: "Hersheypark"
+    country: US
+    region: north_america
+    operator: "Hershey Entertainment & Resorts"
+    queue_times_id: 15
+    themeparks_wiki_id: 0f044655-cd94-4bb8-a8e3-c789f4eca787
+    timezone: America/New_York
+    latitude: 40.287791
+    longitude: -76.659119
+    season: null
+
+  - key: knoebels
+    name: "Knoebels Amusement Resort"
+    country: US
+    region: north_america
+    operator: "Knoebels"
+    queue_times_id: 314
+    themeparks_wiki_id: fd747bb4-393f-4dff-afdd-9ee2533a1869
+    timezone: America/New_York
+    latitude: 40.880033
+    longitude: -76.501221
+    season: null
+
+  - key: busch_gardens_tampa
+    name: "Busch Gardens Tampa Bay"
+    country: US
+    region: north_america
+    operator: "United Parks"
+    queue_times_id: 24
+    themeparks_wiki_id: fc40c99a-be0a-42f4-a483-1e939db275c2
+    timezone: America/New_York
+    latitude: 28.0374
+    longitude: -82.42144
+    season: null
+
+  - key: busch_gardens_williamsburg
+    name: "Busch Gardens Williamsburg"
+    country: US
+    region: north_america
+    operator: "United Parks"
+    queue_times_id: 23
+    themeparks_wiki_id: 98f634cd-c388-439c-b309-960f9475b84d
+    timezone: America/New_York
+    latitude: 37.23452
+    longitude: -76.64531
+    season: null
+
+  - key: seaworld_orlando
+    name: "SeaWorld Orlando"
+    country: US
+    region: north_america
+    operator: "United Parks"
+    queue_times_id: 21
+    themeparks_wiki_id: 27d64dee-d85e-48dc-ad6d-8077445cd946
+    timezone: America/New_York
+    latitude: 28.41098
+    longitude: -81.460984
+    season: null
+
+  - key: seaworld_san_antonio
+    name: "SeaWorld San Antonio"
+    country: US
+    region: north_america
+    operator: "United Parks"
+    queue_times_id: 22
+    themeparks_wiki_id: dd0e159a-4e4b-48e5-8949-353794ef2ecb
+    timezone: America/Chicago
+    latitude: 29.4535
+    longitude: -98.69834
+    season: null
+
+  - key: seaworld_san_diego
+    name: "SeaWorld San Diego"
+    country: US
+    region: north_america
+    operator: "United Parks"
+    queue_times_id: 20
+    themeparks_wiki_id: 75122979-ddea-414d-b633-6b09042a227c
+    timezone: America/Los_Angeles
+    latitude: 32.76438
+    longitude: -117.22631
     season: null
