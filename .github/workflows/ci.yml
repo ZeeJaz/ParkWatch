@@ -22,3 +22,8 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run pytest
+      # Cloudflare dispatch Worker (ADR-007). Node's built-in test runner; no npm install needed.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test workers/dispatch/test/

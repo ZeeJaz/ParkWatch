@@ -1,0 +1,9 @@
+{
+  "name": "parkwatch-dispatch",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker that starts the ParkWatch GitHub workflows on schedule (ADR-007).",
+  "scripts": {
+    "test": "node --test test/"
+  }
+}

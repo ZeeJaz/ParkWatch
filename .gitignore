@@ -32,3 +32,8 @@ site/dist/
 site/.astro/
 
 .DS_Store
+
+# Cloudflare Worker (workers/): local secrets and build output. Never commit .dev.vars.
+.dev.vars
+.wrangler/
+node_modules/
