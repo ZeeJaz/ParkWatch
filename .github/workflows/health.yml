@@ -1,12 +1,13 @@
 name: Health
 
 # Daily check of K6 data completeness for yesterday. Opens a GitHub issue (GitHub then emails you)
-# if any park is under 90%, a source has a gap, or no data arrived at all. Runs at 07:17 UTC, which
-# is 07:17 UK in winter and 08:17 UK in summer; every European park's previous local day has ended
-# by then. The odd minute avoids the top of the hour, when GitHub delays scheduled jobs.
+# if any park is under 90%, a source has a gap, or no data arrived at all. Each park is checked on
+# its last complete local day. 08:17 UTC is the earliest hour at which that day has ended
+# everywhere we collect: at 07:17 UTC on 14 March (US clocks change) it is still 23:17 in Los
+# Angeles. The odd minute avoids the top of the hour, when GitHub delays scheduled jobs.
 on:
   schedule:
-    - cron: "17 7 * * *"
+    - cron: "17 8 * * *"
   workflow_dispatch:
     inputs:
       date:

@@ -103,22 +103,29 @@ def test_naive_datetime_is_rejected() -> None:
 
 
 def cron_slots() -> set[tuple[int, int]]:
-    """The schedule in .github/workflows/collect.yml, read from the file so the test follows it."""
+    """The schedule in .github/workflows/collect.yml, read from the file so the test follows it.
+    Accepts 'M,M H-H * * *' and 'M,M * * * *' (every hour)."""
     import re
     from pathlib import Path
 
     text = (Path(__file__).parent.parent / ".github" / "workflows" / "collect.yml").read_text()
-    m = re.search(r'cron: "([\d,]+) (\d+)-(\d+) \* \* \*"', text)
-    assert m, "collect.yml cron line not found or not in the expected 'M,M H-H * * *' form"
+    m = re.search(r'cron: "([\d,]+) (\*|\d+-\d+) \* \* \*"', text)
+    assert m, "collect.yml cron line not found or not in the form 'M,M H-H * * *' / 'M,M * * * *'"
     minutes = [int(x) for x in m.group(1).split(",")]
-    return {(h, mi) for h in range(int(m.group(2)), int(m.group(3)) + 1) for mi in minutes}
+    if m.group(2) == "*":
+        hours = range(24)
+    else:
+        lo, hi = (int(x) for x in m.group(2).split("-"))
+        hours = range(lo, hi + 1)
+    return {(h, mi) for h in hours for mi in minutes}
 
 
-def test_cron_is_68_runs_a_day_from_0607_to_2252_utc() -> None:
-    """ADR-005: minutes 7/22/37/52, hours 06-22 UTC -> 17 hours x 4 = 68 runs a day."""
+def test_cron_is_96_runs_a_day_around_the_clock() -> None:
+    """ADR-009: minutes 7/22/37/52 every hour -> 24 hours x 4 = 96 runs a day. Every 15-minute
+    slot of the UTC day is a cron run, so no timezone can fall outside it."""
     slots = cron_slots()
-    assert len(slots) == 68
-    assert min(slots) == (6, 7) and max(slots) == (22, 52)
+    assert len(slots) == 96
+    assert min(slots) == (0, 7) and max(slots) == (23, 52)
 
 
 @pytest.mark.parametrize(
@@ -126,19 +133,23 @@ def test_cron_is_68_runs_a_day_from_0607_to_2252_utc() -> None:
     [
         "Europe/London",
         "Europe/Paris",
-        "Europe/Berlin",
-        "Europe/Amsterdam",
-        "Europe/Madrid",
-        "Europe/Stockholm",
-        "Europe/Rome",
+        "America/Los_Angeles",
+        "America/New_York",
+        "America/Mexico_City",
+        "Asia/Tokyo",
+        "Asia/Singapore",
+        "Asia/Riyadh",
+        "Australia/Brisbane",
     ],
 )
-@pytest.mark.parametrize("day", [(2027, 1, 20), (2027, 3, 28), (2027, 7, 20), (2027, 10, 31)])
+@pytest.mark.parametrize(
+    "day",
+    [(2027, 1, 20), (2027, 3, 14), (2027, 3, 28), (2027, 7, 20), (2027, 10, 31), (2027, 11, 7)],
+)
 def test_cron_covers_every_in_window_slot(tz: str, day: tuple[int, int, int]) -> None:
-    """For every timezone in config/parks.yaml, in winter, summer and on both 2027 changeover
-    days, each slot inside 08:00-23:00 local is one the cron actually runs. Worst case is summer
-    Central Europe (UTC+2): 08:07 local = 06:07 UTC, the first cron run. Latest case is winter
-    London (UTC+0): 22:52 local = 22:52 UTC, the last cron run."""
+    """For timezones from UTC-8 to UTC+10, in winter, summer and on the US (14 Mar, 7 Nov) and
+    UK/EU (28 Mar, 31 Oct) 2027 changeover days, every slot inside 08:00-23:00 local is one the
+    cron actually runs. With a 24-hour cron this holds by construction; the test keeps it so."""
     cron = cron_slots()
     p = park(tz)
     in_window = [

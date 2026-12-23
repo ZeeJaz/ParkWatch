@@ -40,10 +40,11 @@ At the prompt, paste the token. It won't echo. Wrangler may ask whether to creat
 npx wrangler deploy
 ```
 
-The output should list the two cron triggers:
+The output should list the three cron triggers:
 
-- `7,22,37,52 6-22 * * *`
-- `17 7 * * *`
+- `7,22,37,52 * * * *` (Collect, every 15 minutes around the clock)
+- `17 8 * * *` (Health)
+- `47 5 * * *` (Schedules)
 
 and say there's no public URL. If it prints a `*.workers.dev` URL, stop and tell me.
 

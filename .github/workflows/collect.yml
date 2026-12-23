@@ -2,12 +2,12 @@ name: Collect
 
 # One polling run: every park inside its local operating window, from both sources, into R2.
 # Cron minutes avoid the top of the hour, when GitHub delays scheduled jobs (PLAN §7 M1.4).
-# GitHub cron is UTC. Starting at 06:07 UTC means Central Europe is covered from 08:00 local in
-# summer (CEST = UTC+2). In winter the 06:xx runs find every park outside its window and do nothing.
+# Around the clock (96 runs a day, ADR-009): parks now span UTC-8 to UTC+10, and late openings run
+# past midnight. A run where no park is inside its local window polls nothing and exits.
 # Changing the schedule, timeout or concurrency here needs your approval (CLAUDE.md).
 on:
   schedule:
-    - cron: "7,22,37,52 6-22 * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
     inputs:
       ignore_window:
