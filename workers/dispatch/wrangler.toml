@@ -1,0 +1,19 @@
+# ParkWatch dispatch trigger (ADR-007). Deploy with `npx wrangler deploy` from this directory;
+# see docs/worker-setup.md. The token is a secret (`npx wrangler secret put GITHUB_TOKEN`) and is
+# never stored in this file.
+name = "parkwatch-dispatch"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# No public URL: the Worker only runs on its cron triggers.
+workers_dev = false
+preview_urls = false
+
+[triggers]
+# Must match the `cron:` lines in .github/workflows/collect.yml and health.yml exactly.
+# A test (test/index.test.js) checks this, and src/index.js maps each string to its workflow.
+crons = ["7,22,37,52 6-22 * * *", "17 7 * * *"]
+
+[vars]
+GITHUB_REPO = "ZeeJaz/ParkWatch"
+GITHUB_REF = "main"
