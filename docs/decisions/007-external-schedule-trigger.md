@@ -62,8 +62,8 @@ Checked against Cloudflare's published pages on 2026-12-23. Expected **£0 a mon
 ## Trial and retirement criteria
 
 1. After deployment, count Collect runs from the Actions tab or API. **Target:** at least 97% of the 68 expected dispatches a day (66 or more), and a Health run at about 07:17 UTC each morning, for **7 consecutive days**. That is also what Gate 1 needs.
-2. Compare with the GitHub cron's own runs and the probe over the same days.
-3. If the target is met, propose a separate PR to remove the GitHub cron lines from `collect.yml` and `health.yml`. That PR needs your approval, because CLAUDE.md puts `collect.yml` under an approval rule. The temporary `schedule-probe.yml` can be deleted at any point, and I'd do it with that PR.
+2. Compare with the GitHub cron's own `schedule` runs of Collect and Health over the same days. Those runs are the measure of GitHub's fire rate now that the probe is gone.
+3. If the target is met, propose a separate PR to remove the GitHub cron lines from `collect.yml` and `health.yml`. That PR needs your approval, because CLAUDE.md puts `collect.yml` under an approval rule. The temporary `schedule-probe.yml` was deleted on 2026-12-23, once it had answered its question (GitHub's scheduler fires about 1% of a 5-minute schedule).
 4. If the target isn't met, the next options are the paid Workers plan (if the cause is CPU or invocation limits), a different external scheduler, or a different host for the collector. That would need a new ADR.
 
 ## Not in this change
