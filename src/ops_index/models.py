@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 
 class ParseError(ValueError):
@@ -55,3 +55,46 @@ def require_utc(dt: datetime) -> datetime:
 
 def format_polled_at(dt: datetime) -> str:
     return require_utc(dt).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+@dataclass(frozen=True)
+class ScheduleEntry:
+    """One published operating-hours entry (PLAN §5.2), exactly as the source gave it.
+
+    `opens_at_local` and `closes_at_local` are ISO-8601 with the park's own UTC offset (for example
+    "2026-12-31T09:00:00+01:00"), so the timezone is explicit and never guessed. `closes_at_local`
+    can fall on the next calendar date for a park that closes after midnight. `date` is the park's
+    local date the entry belongs to. `type` is the source's own label: OPERATING is the park's
+    opening hours; others seen so far (EXTRA_HOURS) are kept but are not operating hours.
+    """
+
+    date: str
+    type: str
+    opens_at_local: str
+    closes_at_local: str
+    notes: str | None = None
+
+
+@dataclass(frozen=True)
+class ScheduleRecord:
+    """Everything one fetch returned for one park. An empty `entries` is a valid answer (a park
+    closed for the season) and is stored, so a later fetch can be told apart from a failed one."""
+
+    park_id: str
+    fetched_at: str  # UTC, "YYYY-MM-DDTHH:MM:SSZ"
+    entries: tuple[ScheduleEntry, ...]
+    source: str = "themeparks_wiki"
+    schedule_source: str = "official"  # PLAN §5.2: official | inferred
+
+    @property
+    def fetch_date(self) -> date:
+        return date.fromisoformat(self.fetched_at[:10])
+
+    def to_json(self) -> str:
+        return json.dumps(asdict(self), ensure_ascii=False, separators=(",", ":"))
+
+    @classmethod
+    def from_json(cls, line: str) -> ScheduleRecord:
+        raw = json.loads(line)
+        entries = tuple(ScheduleEntry(**e) for e in raw.pop("entries"))
+        return cls(entries=entries, **raw)

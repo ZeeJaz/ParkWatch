@@ -1,0 +1,40 @@
+name: Schedules
+
+# Daily fetch of each park's published operating hours (M1.5, ADR-008). It only RECORDS the hours:
+# the collector does not use them yet, so this changes nothing about which parks are polled.
+# 05:47 UTC is before the first collection slot (06:07) and avoids the top of the hour. Like Collect
+# and Health it is started by the Cloudflare Worker (ADR-007), because GitHub's own cron mostly
+# does not fire; the cron line below is only a backup.
+on:
+  schedule:
+    - cron: "47 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: schedules
+  cancel-in-progress: false
+
+jobs:
+  schedules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Actions are pinned to commit SHAs because this job holds the R2 secrets.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+        with:
+          enable-cache: true
+      - run: uv sync --locked --no-dev
+      - name: Fetch schedules
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          CONTACT_EMAIL: ${{ secrets.CONTACT_EMAIL }}
+        run: uv run ops-index schedules

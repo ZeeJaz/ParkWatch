@@ -1,0 +1,47 @@
+{
+ "id": "dae968d5-630d-4719-8b06-3d107e944401",
+ "name": "Disneyland Park",
+ "entityType": "PARK",
+ "timezone": "Europe/Paris",
+ "schedule": [
+  {
+   "date": "2026-12-30",
+   "type": "EXTRA_HOURS",
+   "closingTime": "2026-12-30T09:00:00+01:00",
+   "description": "Extra Magic Hours",
+   "openingTime": "2026-12-30T08:00:00+01:00"
+  },
+  {
+   "date": "2026-12-30",
+   "type": "OPERATING",
+   "closingTime": "2026-12-30T22:00:00+01:00",
+   "openingTime": "2026-12-30T09:00:00+01:00"
+  },
+  {
+   "date": "2026-12-31",
+   "type": "EXTRA_HOURS",
+   "closingTime": "2026-12-31T09:00:00+01:00",
+   "description": "Extra Magic Hours",
+   "openingTime": "2026-12-31T08:00:00+01:00"
+  },
+  {
+   "date": "2026-12-31",
+   "type": "OPERATING",
+   "closingTime": "2027-01-01T01:00:00+01:00",
+   "openingTime": "2026-12-31T09:00:00+01:00"
+  },
+  {
+   "date": "2027-01-01",
+   "type": "EXTRA_HOURS",
+   "closingTime": "2027-01-01T09:30:00+01:00",
+   "description": "Extra Magic Hours",
+   "openingTime": "2027-01-01T08:30:00+01:00"
+  },
+  {
+   "date": "2027-01-01",
+   "type": "OPERATING",
+   "closingTime": "2027-01-01T22:00:00+01:00",
+   "openingTime": "2027-01-01T09:30:00+01:00"
+  }
+ ]
+}

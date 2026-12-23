@@ -11,6 +11,12 @@ runs (K2). The exact time is kept in each row's `polled_at`. A run delayed past 
 (over 15 minutes) overwrites the next slot's file; `concurrency: collect` limits how often that can
 happen, and K6 would show the missing poll.
 
+Operating schedules (PLAN §5.2, M1.5), one file per park per UTC fetch date:
+    schedules/{source}/{YYYY}/{MM}/{DD}/{park_id}.json.gz     parsed ScheduleRecord
+    raw_response/schedules/{source}/{YYYY}/{MM}/{DD}/{park_id}.json.gz   the response as received
+A re-run on the same day overwrites the same file. Older files are never changed, so the schedule
+that was in force on any past day can always be reconstructed.
+
 Raw responses are kept 60 days (PLAN §5.1). Expiry is an R2 lifecycle rule on the `raw_response/`
 prefix, set in the Cloudflare dashboard. This module does not delete anything.
 
@@ -21,13 +27,13 @@ from __future__ import annotations
 
 import gzip
 from collections.abc import Mapping
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import boto3
 from botocore.config import Config
 
-from ops_index.models import Snapshot, require_utc
+from ops_index.models import ScheduleRecord, Snapshot, require_utc
 
 SLOT_MINUTES = 15
 SLOT_ANCHOR_MINUTE = 7  # first cron minute; PLAN §7 M1.4 uses 7, 22, 37, 52
@@ -62,6 +68,18 @@ def snapshots_key(source: str, park_id: str, slot: datetime) -> str:
 
 def raw_response_key(source: str, park_id: str, slot: datetime) -> str:
     return _key("raw_response", source, park_id, slot, "json.gz")
+
+
+def _day_key(prefix: str, source: str, day: date, park_id: str) -> str:
+    return f"{prefix}/{source}/{day:%Y}/{day:%m}/{day:%d}/{park_id}.json.gz"
+
+
+def schedule_key(source: str, park_id: str, day: date) -> str:
+    return _day_key("schedules", source, day, park_id)
+
+
+def schedule_raw_key(source: str, park_id: str, day: date) -> str:
+    return _day_key("raw_response/schedules", source, day, park_id)
 
 
 def _gzip(data: bytes) -> bytes:
@@ -112,6 +130,19 @@ class Storage:
         key = raw_response_key(source, park_id, slot)
         self._put(key, _gzip(body), "application/gzip")
         return key
+
+    def put_schedule(self, record: ScheduleRecord) -> str:
+        key = schedule_key(record.source, record.park_id, record.fetch_date)
+        self._put(key, _gzip(record.to_json().encode("utf-8")), "application/gzip")
+        return key
+
+    def put_schedule_raw(self, source: str, park_id: str, day: date, body: bytes) -> str:
+        key = schedule_raw_key(source, park_id, day)
+        self._put(key, _gzip(body), "application/gzip")
+        return key
+
+    def read_schedule(self, key: str) -> ScheduleRecord:
+        return ScheduleRecord.from_json(self.read_object(key).decode("utf-8"))
 
     def read_object(self, key: str) -> bytes:
         resp = self._client.get_object(Bucket=self.bucket, Key=key)

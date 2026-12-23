@@ -19,6 +19,7 @@
 export const SCHEDULES = Object.freeze({
   "7,22,37,52 6-22 * * *": "collect.yml",
   "17 7 * * *": "health.yml",
+  "47 5 * * *": "schedules.yml",
 });
 
 export const USER_AGENT = "ParkWatch-dispatch-worker/1.0 (+https://github.com/ZeeJaz/ParkWatch)";

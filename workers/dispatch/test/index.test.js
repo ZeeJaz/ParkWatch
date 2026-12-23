@@ -52,6 +52,7 @@ async function captureConsole(fn) {
 test("each cron string maps to its workflow file", () => {
   assert.equal(workflowFor("7,22,37,52 6-22 * * *"), "collect.yml");
   assert.equal(workflowFor("17 7 * * *"), "health.yml");
+  assert.equal(workflowFor("47 5 * * *"), "schedules.yml");
 });
 
 // 2. the three places that hold the schedule agree -------------------------------------------
@@ -66,7 +67,11 @@ test("wrangler.toml, the workflows and the handler all use the same cron strings
     assert.ok(m, `no cron line found in ${file}`);
     return m[1];
   };
-  const fromWorkflows = { "collect.yml": cronIn("collect.yml"), "health.yml": cronIn("health.yml") };
+  const fromWorkflows = {
+    "collect.yml": cronIn("collect.yml"),
+    "health.yml": cronIn("health.yml"),
+    "schedules.yml": cronIn("schedules.yml"),
+  };
 
   assert.deepEqual(inToml, Object.keys(SCHEDULES).sort(), "wrangler.toml and SCHEDULES differ");
   for (const [cron, file] of Object.entries(SCHEDULES)) {
