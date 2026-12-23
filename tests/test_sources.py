@@ -238,3 +238,10 @@ def test_snapshot_json_roundtrip_preserves_nulls_and_unicode() -> None:
     line = row.to_json()
     assert "\n" not in line and "\\u" not in line
     assert Snapshot.from_json(line) == row
+
+
+def test_qt_url_refuses_a_park_queue_times_does_not_list() -> None:
+    from dataclasses import replace
+
+    with pytest.raises(ValueError, match="no Queue-Times ID"):
+        queue_times.url(replace(PARK, queue_times_id=None))

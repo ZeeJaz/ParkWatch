@@ -20,6 +20,8 @@ BASE = "https://queue-times.com"
 
 
 def url(park: Park) -> str:
+    if park.queue_times_id is None:
+        raise ValueError(f"{park.key} has no Queue-Times ID; check park.covers() first")
     return f"{BASE}/parks/{park.queue_times_id}/queue_times.json"
 
 

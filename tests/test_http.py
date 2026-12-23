@@ -34,3 +34,17 @@ def test_transient_failures_are_unreachable_not_rejected(exc: Exception) -> None
         c.get_bytes("http://x")
     assert not isinstance(info.value, SourceRejected)
     assert c.requests_made == 4  # first try + 3 retries
+
+
+def test_clone_shares_settings_but_not_pacing_or_counts() -> None:
+    sleeps: list[float] = []
+
+    def opener(req: Any, timeout: float) -> Any:
+        raise err(404)
+
+    original = HttpClient("UA-x", sleeps.append, opener)
+    copy = original.clone()
+    assert copy.ua == "UA-x" and copy is not original
+    with pytest.raises(SourceRejected):
+        copy.get_bytes("http://x")
+    assert copy.requests_made == 1 and original.requests_made == 0

@@ -34,3 +34,7 @@ PLAN §3 notes the problem and doesn't resolve it. The cron starts at 07:07 UTC.
 - The workflow has not run on GitHub. `actionlint` was not run: the one-off install of an external tool was blocked by the session's permission check, and I didn't work around it. The YAML parses, the cron and limits were read back from the file, and the same command was run locally.
 - GitHub's scheduled-run delay and skip rate are unmeasured. M1 Gate 1 measures them over seven days (PLAN §9).
 - Billed minutes per run are unmeasured, but standard runners are free in a public repo (ADR-001).
+
+## Update (2026-12-23, M1.8 step 1): parallel sources, longer limits
+
+To make room for the global park list (ADR-009), the collector now polls the two sources in parallel, one thread each. Each source has its own pacing clock, so every host still gets one request at a time, at least 1 second apart. The job limit is now `timeout-minutes: 10` and the run deadline 480 seconds, replacing the 5 minutes and 200 seconds above. The circuit breaker and deadline now apply per source. Measured live on the same 17 parks: 34 s sequentially, 16-17 s in parallel.
