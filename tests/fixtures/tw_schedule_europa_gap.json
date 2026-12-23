@@ -1,0 +1,34 @@
+{
+ "id": "639738d3-9574-4f60-ab5b-4c392901320b",
+ "name": "Europa-Park",
+ "entityType": "PARK",
+ "timezone": "Europe/Berlin",
+ "schedule": [
+  {
+   "date": "2026-12-23",
+   "type": "EXTRA_HOURS",
+   "closingTime": "2026-12-23T19:00:00+01:00",
+   "description": "Open To Hotel Guests",
+   "openingTime": "2026-12-23T10:00:00+01:00"
+  },
+  {
+   "date": "2026-12-23",
+   "type": "OPERATING",
+   "closingTime": "2026-12-23T19:00:00+01:00",
+   "openingTime": "2026-12-23T11:00:00+01:00"
+  },
+  {
+   "date": "2026-12-26",
+   "type": "EXTRA_HOURS",
+   "closingTime": "2026-12-26T19:00:00+01:00",
+   "description": "Open To Hotel Guests",
+   "openingTime": "2026-12-26T10:00:00+01:00"
+  },
+  {
+   "date": "2026-12-26",
+   "type": "OPERATING",
+   "closingTime": "2026-12-26T19:00:00+01:00",
+   "openingTime": "2026-12-26T11:00:00+01:00"
+  }
+ ]
+}

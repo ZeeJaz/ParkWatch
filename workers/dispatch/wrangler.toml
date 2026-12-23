@@ -10,9 +10,9 @@ workers_dev = false
 preview_urls = false
 
 [triggers]
-# Must match the `cron:` lines in .github/workflows/collect.yml and health.yml exactly.
+# Must match the `cron:` lines in .github/workflows/collect.yml, health.yml and schedules.yml.
 # A test (test/index.test.js) checks this, and src/index.js maps each string to its workflow.
-crons = ["7,22,37,52 6-22 * * *", "17 7 * * *"]
+crons = ["7,22,37,52 6-22 * * *", "17 7 * * *", "47 5 * * *"]
 
 [vars]
 GITHUB_REPO = "ZeeJaz/ParkWatch"

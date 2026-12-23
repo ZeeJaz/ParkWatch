@@ -62,6 +62,28 @@ def build_parser() -> argparse.ArgumentParser:
         help="Make the live requests and parse them, but write nothing to storage.",
     )
 
+    schedules = sub.add_parser(
+        "schedules",
+        help="Fetch and store each park's published operating hours (does not change polling).",
+        description=(
+            "Fetches the next ~30 days of ThemeParks.wiki operating hours for every configured "
+            "park (one request per park, 1 second apart) and stores them. Needs CONTACT_EMAIL "
+            "and, unless --dry-run, the R2_* environment variables. Exits non-zero only if "
+            "every park fails."
+        ),
+    )
+    schedules.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Make the live requests and parse them, but write nothing to storage.",
+    )
+    schedules.add_argument(
+        "--parks",
+        type=Path,
+        default=Path("config/parks.yaml"),
+        help="Park configuration (default: config/parks.yaml).",
+    )
+
     health = sub.add_parser(
         "health",
         help="Check K6 data completeness for a day; exit 10 if any park is under 90%%.",
@@ -112,6 +134,10 @@ def main(argv: list[str] | None = None) -> int:
         from ops_index.collect_cli import run_collect_command
 
         return run_collect_command(args.parks, args.dry_run, args.ignore_window)
+    if args.command == "schedules":
+        from ops_index.schedules_cli import run_schedules_command
+
+        return run_schedules_command(args.parks, args.dry_run)
     if args.command == "health":
         from ops_index.health_cli import run_health_command
 

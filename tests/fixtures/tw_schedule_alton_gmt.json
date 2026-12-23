@@ -1,0 +1,14 @@
+{
+ "id": "0d8ea921-37b1-4a9a-b8ef-5b45afea847b",
+ "name": "Alton Towers",
+ "entityType": "PARK",
+ "timezone": "Europe/London",
+ "schedule": [
+  {
+   "date": "2026-12-23",
+   "type": "OPERATING",
+   "closingTime": "2026-12-23T17:00:00+00:00",
+   "openingTime": "2026-12-23T10:00:00+00:00"
+  }
+ ]
+}
