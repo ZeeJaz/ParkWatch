@@ -33,7 +33,7 @@ def utc(y: int, mo: int, d: int, h: int, mi: int) -> datetime:
 
 
 def park(key: str, tz: str) -> Park:
-    return Park(key, key, "XX", 1, f"{key}-tw", tz, 0.0, 0.0, "No")
+    return Park(key, key, "XX", 1, f"{key}-tw", tz, 0.0, 0.0, "europe")
 
 
 def op(day: str, opens: str, closes: str, kind: str = "OPERATING") -> ScheduleEntry:

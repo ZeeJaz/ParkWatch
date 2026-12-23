@@ -1,3 +1,3 @@
-"""ParkWatch: independent operations metrics for UK and European theme parks."""
+"""ParkWatch: independent operations metrics for theme parks worldwide."""
 
 __version__ = "0.1.0"

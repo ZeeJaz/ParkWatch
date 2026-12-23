@@ -25,7 +25,7 @@ TODAY = NOW.date()
 
 
 def park(key: str, tw_id: str, tz: str = "Europe/Paris") -> Park:
-    return Park(key, key, "XX", 1, tw_id, tz, 0.0, 0.0, "No")
+    return Park(key, key, "XX", 1, tw_id, tz, 0.0, 0.0, "europe")
 
 
 DLP = park("disneyland_paris", "dae968d5-630d-4719-8b06-3d107e944401")

@@ -1,6 +1,6 @@
 # ADR-009: Global expansion of collection
 
-- **Status:** Accepted on 2026-12-23 (scope and approach). Delivered in four PRs. Step 1 (throughput) and step 2 (window, cron, health) are done. Steps 3 (parks) and 4 (PLAN rewrite) follow.
+- **Status:** Accepted on 2026-12-23 (scope and approach). Delivered in four PRs: step 1 (throughput, PR #14), step 2 (window, cron, health, PR #15), step 3 (parks) and step 4 (PLAN rewrite).
 - **Date:** 2026-12-23
 
 ## Decision
@@ -62,3 +62,44 @@ Collect now runs at `7,22,37,52 * * * *` (96 runs a day, from 68). Parks span UT
 - **Queue-Times volume rises about 4×** once step 3 adds the new parks: still one request per park per run, but they haven't replied to ADR-003's questions. Send a short follow-up mentioning the larger scope. If they ask for less, the parks ThemeParks.wiki covers can rely on it alone.
 - **Run time at peak with about 62 parks** is estimated at 125-130 s, against a 480 s deadline. It's measured in step 3.
 - **Published hours change on the day.** A park extending its hours after the 05:47 UTC schedule fetch isn't covered beyond the default window that day. It's acceptable, and visible in the raw data.
+
+## Step 3: the park list (70 parks)
+
+`config/parks.yaml` now holds **70 parks**: the 17 European parks (keys and IDs unchanged, so data already collected keeps its paths) and 53 new ones.
+
+| Region | Parks | Operators |
+|---|---|---|
+| North America | 45 | Disney (6), Universal (4), Six Flags (16), Six Flags/Cedar Fair (11), United Parks (5: Busch Gardens x2, SeaWorld x3), Herschend (2), Hersheypark, Knoebels |
+| Asia | 7 | Disney (4: Tokyo x2, Shanghai, Hong Kong), Universal (3: Japan, Beijing, Singapore) |
+| Middle East | 1 | Six Flags Qiddiya City |
+| Europe | 17 | unchanged |
+
+### How the list was built
+
+- **A hand-reviewed match table**, not name matching. Names differ too much between sources: "Disney Magic Kingdom" vs "Magic Kingdom Park", and "Great America" is California's Great America on ThemeParks.wiki. Each park's Queue-Times ID and ThemeParks.wiki name were picked by hand from the live lists, then checked by script. Every Queue-Times ID exists, every ThemeParks.wiki name matched exactly one park, and every entity is of type `PARK`.
+- **Timezone and coordinates come from ThemeParks.wiki** (`/v1/entity/{id}`). Queue-Times disagrees in four cases: SeaWorld San Antonio (`America/Denver`, should be `America/Chicago`), Six Flags Mexico (`America/Toronto`, should be `America/Mexico_City`), Michigan's Adventure (`America/New_York`, ThemeParks.wiki says `America/Detroit`, which has the same rules) and Efteling (`Europe/Berlin`, should be `Europe/Amsterdam`). Tests check each one.
+- **Coordinates for the 17 European parks** also switched to ThemeParks.wiki's, which are within 1.3 km of the old Queue-Times values. **Epic Universe**'s Queue-Times longitude is +81.45 (the Indian Ocean). ThemeParks.wiki's -81.45 is Orlando. A test checks this.
+- **Two parks are on ThemeParks.wiki only:** Universal Studios Singapore and Six Flags America. They get no Queue-Times cross-check.
+- **`winter_ops` is removed** (it was Europe-specific and wrong for four UK parks, per ADR-008), and **`region` and `operator` are added**. `country` is now an ISO code (`GB`, not `UK`).
+
+### Discovery now checks IDs, not names
+
+`ops-index discover` reads its parks from `config/parks.yaml` and looks each one up **by its configured ID**. It exits 1 if any ID has disappeared from a source, because collection would silently stop for that park. It flags names that have drifted, for review only, and lists the parks Queue-Times carries that we don't collect. `--region` limits the report.
+
+Run live on 2026-12-23: all 70 parks found, 0 IDs missing, 0 request errors, 210 requests in 211 s. Six names differ from ours. All six are naming conventions, such as "Disneyland Hong Kong" vs "Hong Kong Disneyland" (`docs/coverage.md`).
+
+### Measured run time
+
+A live dry run of **all 70 parks at once** (`--ignore-window`), which is the worst case and beyond the real peak of about 62, took **70 seconds**. The deadline is 480 s and the job limit 600 s. The estimate in the plan was 125-130 s, so actual polling is quicker than I assumed. No change to the collector is needed.
+
+### Found: parks with no rides listed (open decision)
+
+The same dry run reported **68 parks OK, 2 failed**. The two failures, plus a third partial one, are real source responses, not bugs:
+
+- **Six Flags Great Escape** and **La Ronde**: both Queue-Times and ThemeParks.wiki return **zero rides**. Both parks are closed for the winter, and both sources appear to empty their ride lists out of season.
+- **Worlds of Fun**: Queue-Times lists 42 rides, and ThemeParks.wiki lists none. The park still counts as OK from Queue-Times, but the ThemeParks.wiki source is flagged.
+
+Today an empty ride list is a **ParseError**, so the run summary shows FAIL and the health check will **flag these parks every day until they reopen** (April-May). It isn't a data problem: there is nothing to collect. But the daily issue would be noisy for months. The options are below, and it's your call because it changes collector and K6 behaviour:
+
+- **A (recommended):** treat "the source lists zero rides" as a valid answer, "closed for the season". Store nothing, report it as a NOTE rather than a FAIL, and **exclude the slot from K6's expected count**, the same way a slot outside the window is excluded. Raw responses would still be kept, so the evidence is there. Needs a small change to `collect.py`, `health.py` and tests.
+- **B:** leave it. Accept a daily health flag for these parks through the winter.

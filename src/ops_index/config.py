@@ -16,6 +16,9 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import yaml
 
 KEY_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+COUNTRY_RE = re.compile(r"^[A-Z]{2}$")  # ISO 3166-1 alpha-2
+NOT_ISO = {"UK": "GB", "EL": "GR"}  # common codes that are not ISO 3166-1
+REGIONS = frozenset({"europe", "north_america", "south_america", "asia", "middle_east", "oceania"})
 
 
 class ConfigError(ValueError):
@@ -32,7 +35,8 @@ class Park:
     timezone: str
     latitude: float
     longitude: float
-    winter_ops: str
+    region: str = "europe"
+    operator: str = ""
     season: Any = None
 
     def covers(self, source: str) -> bool:
@@ -65,13 +69,23 @@ def _parse_park(index: int, item: Any) -> Park:
         "timezone",
         "latitude",
         "longitude",
-        "winter_ops",
+        "region",
+        "operator",
     ):
         if item.get(field) is None:
             raise ConfigError(f"{where}: missing required field '{field}'")
-    for field in ("key", "name", "country", "themeparks_wiki_id", "timezone", "winter_ops"):
+    for field in ("key", "name", "country", "themeparks_wiki_id", "timezone", "region", "operator"):
         if not isinstance(item[field], str) or not item[field].strip():
             raise ConfigError(f"{where}: '{field}' must be a non-empty string")
+    if not COUNTRY_RE.match(item["country"]):
+        raise ConfigError(f"{where}: country must be a two-letter ISO code such as GB or US")
+    if item["country"] in NOT_ISO:
+        iso = NOT_ISO[item["country"]]
+        raise ConfigError(f"{where}: country {item['country']!r} is not an ISO code; use {iso}")
+    if item["region"] not in REGIONS:
+        raise ConfigError(f"{where}: region must be one of {', '.join(sorted(REGIONS))}")
+    if "winter_ops" in item:
+        raise ConfigError(f"{where}: 'winter_ops' was removed (ADR-009); use the stored schedules")
     if not KEY_RE.match(item["key"]):
         raise ConfigError(f"{where}: key must match {KEY_RE.pattern} (it is used in storage paths)")
     qt_id = item.get("queue_times_id")
@@ -94,7 +108,8 @@ def _parse_park(index: int, item: Any) -> Park:
         timezone=item["timezone"],
         latitude=float(item["latitude"]),
         longitude=float(item["longitude"]),
-        winter_ops=item["winter_ops"],
+        region=item["region"],
+        operator=item["operator"],
         season=item.get("season"),
     )
 

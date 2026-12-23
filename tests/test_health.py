@@ -31,7 +31,7 @@ QT, TW = SOURCES
 
 
 def park(key: str = "thorpe_park", tz: str = "Europe/London") -> Park:
-    return Park(key, key.replace("_", " ").title(), "XX", 1, "t", tz, 0.0, 0.0, "No")
+    return Park(key, key.replace("_", " ").title(), "XX", 1, "t", tz, 0.0, 0.0, "europe")
 
 
 LONDON = park("thorpe_park", "Europe/London")
@@ -280,13 +280,14 @@ def parks_file(tmp_path: Path) -> Path:
 parks:
   - key: thorpe_park
     name: "Thorpe Park"
-    country: UK
+    country: GB
     queue_times_id: 2
     themeparks_wiki_id: b08d9272-d070-4580-9fcd-375270b191a7
     timezone: Europe/London
     latitude: 51.4
     longitude: -0.5
-    winter_ops: "No"
+    region: europe
+    operator: "Merlin"
 """,
         encoding="utf-8",
     )

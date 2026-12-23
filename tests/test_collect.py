@@ -28,7 +28,7 @@ SLOT_FILE = "1737"
 
 
 def park(key: str, qt: int, tw: str) -> Park:
-    return Park(key, key.title(), "XX", qt, tw, "Europe/Paris", 48.0, 2.0, "Yes")
+    return Park(key, key.title(), "XX", qt, tw, "Europe/Paris", 48.0, 2.0, "europe")
 
 
 DLP = park("disneyland_paris", 4, DLP_TW)
@@ -564,7 +564,7 @@ def test_a_park_a_source_does_not_list_is_not_covered_not_failed(storage: Storag
     is stored from ThemeParks.wiki, and the summary says 'not covered' instead of FAIL."""
     tw_only = Park(
         "tw_only", "TW only", "SG", None, "33333333-3333-3333-3333-333333333333",
-        "Asia/Singapore", 1.25, 103.8, "Yes",
+        "Asia/Singapore", 1.25, 103.8, "asia",
     )  # fmt: skip
     routes = routes_for(DLP)
     routes[THEMEPARKS_WIKI.url(tw_only)] = tw_for(tw_only)

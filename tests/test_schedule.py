@@ -15,7 +15,7 @@ from ops_index.schedule import default_window
 
 
 def park(tz: str) -> Park:
-    return Park("p", "P", "XX", 1, "t", tz, 0.0, 0.0, "No")
+    return Park("p", "P", "XX", 1, "t", tz, 0.0, 0.0, "europe")
 
 
 def utc(y: int, mo: int, d: int, h: int, mi: int) -> datetime:
