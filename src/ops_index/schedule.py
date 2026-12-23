@@ -1,10 +1,16 @@
 """Park operating windows: which parks a given poll slot should collect.
 
-The collector uses `default_window`. M1.5 adds `scheduled_window`, which turns a stored
-ThemeParks.wiki schedule into opening hours +/- 1 hour (PLAN §7 M1.4), but **nothing calls it yet**:
-for most parks it is narrower than the default 08:00-23:00, so switching the collector to it
-reduces polling and needs the owner's approval (CLAUDE.md, ADR-008). The inferred-window fallback
-of PLAN §5.2 needs headline-ride flags from M2 and is not built.
+The collector and the health check both use `effective_window` (ADR-009): a slot is polled if it
+is inside the default 08:00-23:00 local window **or** inside the park's published opening hours
++/- 1 hour. It is never narrower than the default, so a missing, stale or unreadable schedule can
+only ever fall back to today's behaviour, and late openings (Halloween, New Year, summer nights)
+are covered when a park publishes them.
+
+Which schedule? The one the daily `schedules` job stored for the slot's UTC date, or the most
+recent earlier one, looking back up to `SCHEDULE_LOOKBACK_DAYS`. The health check uses the same
+rule, so "expected" and "polled" can't disagree because of a later schedule change.
+
+The inferred-window fallback of PLAN §5.2 needs headline-ride flags from M2 and is not built.
 
 The decision is made on the poll *slot* (see storage.slot_for), not on the exact start time, so
 that "was this park expected in this slot" has one answer. The K6 completeness metric must use
@@ -104,3 +110,25 @@ def scheduled_window(
     if local_day in covered:
         return False  # the park published hours for this very day and the slot is outside them
     return None
+
+
+SCHEDULE_LOOKBACK_DAYS = 3  # use a schedule fetched up to 3 days earlier if newer ones are missing
+
+# park key -> the schedule in force, or None when none could be found
+Schedules = dict[str, ScheduleRecord | None]
+
+
+def effective_window(park: Park, slot: datetime, record: ScheduleRecord | None) -> bool:
+    """Default window OR published hours +/- 1h. Never narrower than `default_window`."""
+    if default_window(park, slot):
+        return True
+    return record is not None and scheduled_window(park, slot, record) is True
+
+
+def window_from(schedules: Schedules) -> WindowFn:
+    """A WindowFn (park, slot) -> bool for callers that take one, such as the collector."""
+
+    def window(park: Park, slot: datetime) -> bool:
+        return effective_window(park, slot, schedules.get(park.key))
+
+    return window

@@ -12,13 +12,14 @@ nobody is watching the collector.
 from __future__ import annotations
 
 import os
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from botocore.exceptions import BotoCoreError, ClientError
 
-from ops_index.config import ConfigError, load_parks
-from ops_index.health import check_day, default_check_date, render_report
+from ops_index.config import ConfigError, Park, load_parks
+from ops_index.health import check_day, check_latest, default_check_date, render_report
+from ops_index.schedule import WindowFn
 from ops_index.sources import ALL_SOURCES
 from ops_index.storage import Storage, StorageConfigError
 
@@ -34,9 +35,10 @@ def run_health_command(
     not_before: date | None,
     report_file: Path | None,
 ) -> int:
+    automatic = day is None
     if day is None:
-        # --not-before only guards the automatic "yesterday" check. An explicit --date means the
-        # owner asked for that day, so it is always checked (this is how the alert path is tested).
+        # --not-before only guards the automatic check. An explicit --date means the owner asked
+        # for that day, so it is always checked (this is how the alert path is tested).
         day = default_check_date()
         if not_before and day < not_before:
             print(f"health: {day} is before collection start ({not_before}); not checked.")
@@ -47,8 +49,14 @@ def run_health_command(
     except (ConfigError, StorageConfigError) as e:
         print(f"error: {e}")
         return EXIT_CONFIG_ERROR
+    sources = [s.name for s in ALL_SOURCES]
     try:
-        report = check_day(storage, parks, [s.name for s in ALL_SOURCES], day)
+        if automatic:
+            report = check_latest(storage, parks, sources, datetime.now(UTC))
+        else:
+            report = check_day(
+                storage, parks, sources, day, window=_effective_for(storage, parks, day)
+            )
     except (BotoCoreError, ClientError) as e:
         print(f"error: could not read storage: {type(e).__name__}: {e}")
         return EXIT_CHECK_FAILED
@@ -60,3 +68,13 @@ def run_health_command(
     if report_file:
         report_file.write_text(text, encoding="utf-8")
     return EXIT_PROBLEMS
+
+
+def _effective_for(storage: Storage, parks: list[Park], day: date) -> WindowFn:
+    """For an explicit --date: the effective window, with schedules for the day and both neighbours
+    (a park's local day can span two UTC dates)."""
+    from ops_index.health import _window_for
+    from ops_index.schedule_store import schedules_for
+
+    days = (day - timedelta(days=1), day, day + timedelta(days=1))
+    return _window_for({d: schedules_for(storage, parks, d) for d in days})

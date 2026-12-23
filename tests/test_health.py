@@ -224,7 +224,7 @@ def test_missing_runs_are_shown_in_the_parks_local_time(storage: Storage) -> Non
     text = render_report(check_day(storage, [PARIS], SOURCES, JAN20))
     assert "Missing polls (local time" in text
     assert "below 90%: excluded under K6" in text
-    assert "| Efteling Like | 60 | 30 | 50.0% | 30/60 | 30/60 |" in text
+    assert "| Efteling Like | 2027-01-20 | 60 | 30 | 50.0% | 30/60 | 30/60 |" in text
 
 
 def test_missing_run_formatting_for_consecutive_and_single_slots() -> None:

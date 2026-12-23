@@ -12,6 +12,14 @@ K6 = polls received / polls expected, per park per local day. Definitions used h
   K2 cross-check between sources depends on both. Whether per-source gaps should affect K6
   itself is a methodology decision for the owner (ADR-006), not made here.
 
+Which day? Each park's **most recent local day that has fully ended** when the check runs
+(`last_complete_day`). Parks span UTC-8 to UTC+10, so one UTC "yesterday" would be unfinished in
+some timezones and two days old in others. The report shows the day per park.
+
+The window is the same `effective_window` the collector used (default 08:00-23:00 OR published
+hours +/- 1h), with the schedule that was in force on each slot's UTC date (`schedules_for`). That
+is how "expected" here matches "polled" there.
+
 Counting is by object *key* (one cheap list call per source per UTC date), so the check never
 downloads snapshot data.
 """
@@ -25,7 +33,8 @@ from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from ops_index.config import Park
-from ops_index.schedule import WindowFn, default_window, expected_slots
+from ops_index.schedule import WindowFn, default_window, effective_window, expected_slots
+from ops_index.schedule_store import ScheduleLookup, schedules_for
 from ops_index.storage import SLOT_MINUTES, Storage
 
 THRESHOLD_PERCENT = 90  # PLAN §6 K6: park-days under 90% are excluded from headline metrics
@@ -58,6 +67,7 @@ class ParkHealth:
     park: Park
     expected: list[datetime]
     received_by_source: dict[str, set[datetime]]
+    day: date | None = None  # the park's local date that was checked
 
     @property
     def received_any(self) -> set[datetime]:
@@ -124,6 +134,8 @@ class HealthReport:
 
     @property
     def title(self) -> str:
+        """`day` is the report's label: the latest local day checked (most parks' 'yesterday').
+        Titles stay one per date, so the workflow's issue de-duplication still works."""
         if self.no_data:
             return f"Collector health: no data received on {self.day.isoformat()}"
         return f"Collector health: gaps on {self.day.isoformat()}"
@@ -145,14 +157,41 @@ def load_received(
     return found
 
 
-def check_day(
+def last_complete_day(park: Park, now: datetime) -> date:
+    """The park's most recent local date whose local midnight-to-midnight has fully passed."""
+    return (now.astimezone(ZoneInfo(park.timezone)) - timedelta(days=1)).date()
+
+
+def _window_for(lookups: dict[date, ScheduleLookup]) -> WindowFn:
+    """effective_window using the schedule stored for each slot's own UTC date."""
+
+    def window(park: Park, slot: datetime) -> bool:
+        lookup = lookups.get(slot.astimezone(UTC).date())
+        record = lookup.schedules.get(park.key) if lookup else None
+        return effective_window(park, slot, record)
+
+    return window
+
+
+def check_parks(
     storage: Storage,
     parks: Sequence[Park],
     sources: Sequence[str],
-    day: date,
-    window: WindowFn = default_window,
+    days: dict[str, date],
+    window: WindowFn | None = None,
 ) -> HealthReport:
-    expected = {p.key: expected_slots(p, day, window) for p in parks}
+    """Check each park on its own local date `days[park.key]`.
+
+    With `window=None` the effective window is built from stored schedules, one lookup per UTC
+    date the slots touch. Tests pass an explicit window to isolate the counting rules."""
+    if window is None:
+        utc_dates: set[date] = set()
+        for p in parks:
+            d = days[p.key]
+            utc_dates |= {d - timedelta(days=1), d, d + timedelta(days=1)}
+        lookups = {d: schedules_for(storage, parks, d) for d in sorted(utc_dates)}
+        window = _window_for(lookups)
+    expected = {p.key: expected_slots(p, days[p.key], window) for p in parks}
     dates = {s.date() for slots in expected.values() for s in slots}
     received = load_received(storage, sources, dates)
     results = [
@@ -160,15 +199,38 @@ def check_day(
             park=p,
             expected=expected[p.key],
             received_by_source={s: received.get((s, p.key), set()) for s in sources},
+            day=days[p.key],
         )
         for p in parks
     ]
-    return HealthReport(day, results, list(sources))
+    label = max(days.values()) if days else date.min
+    return HealthReport(label, results, list(sources))
+
+
+def check_day(
+    storage: Storage,
+    parks: Sequence[Park],
+    sources: Sequence[str],
+    day: date,
+    window: WindowFn = default_window,
+) -> HealthReport:
+    """Every park on the same local date `day` (used for an explicit --date)."""
+    return check_parks(storage, parks, sources, {p.key: day for p in parks}, window)
+
+
+def check_latest(
+    storage: Storage,
+    parks: Sequence[Park],
+    sources: Sequence[str],
+    now: datetime,
+) -> HealthReport:
+    """The automatic daily check: each park's last complete local day, effective window."""
+    return check_parks(storage, parks, sources, {p.key: last_complete_day(p, now) for p in parks})
 
 
 def default_check_date(now: datetime | None = None) -> date:
-    """Yesterday (UTC date). Every European local day has ended by 23:00 local, which is before
-    midnight UTC, so by the time the daily check runs the previous day is complete for all parks."""
+    """Yesterday (UTC date). Kept for --not-before comparisons and the report label only; the
+    automatic check uses each park's own `last_complete_day`."""
     return ((now or datetime.now(UTC)).astimezone(UTC) - timedelta(days=1)).date()
 
 
@@ -205,17 +267,24 @@ def render_report(report: HealthReport) -> str:
             "workflow runs, the R2 credentials and whether GitHub disabled the schedule.",
             "",
         ]
+    park_days = sorted({p.day for p in report.parks if p.day is not None})
+    if len(park_days) > 1:
+        day_text = (
+            f"Days checked: each park's last complete local day "
+            f"({park_days[0].isoformat()} to {park_days[-1].isoformat()}, see the Day column)."
+        )
+    else:
+        day_text = f"Day checked: **{report.day.isoformat()}** (each park's local date)."
     lines += [
-        f"Day checked: **{report.day.isoformat()}** (each park's local date). "
-        f"{len(report.parks)} parks checked, {n_flagged} flagged.",
+        f"{day_text} {len(report.parks)} parks checked, {n_flagged} flagged.",
         "",
         "These figures describe **ParkWatch's own data collection**, not how any park is "
         "running. Under K6 a park-day below 90% is excluded from headline metrics.",
         "",
-        "| Park | Expected | Received | Completeness | "
+        "| Park | Day | Expected | Received | Completeness | "
         + " | ".join(SOURCE_LABELS.get(s, s) for s in report.sources)
         + " | Flag |",
-        "|---|---|---|---|" + "---|" * len(report.sources) + "---|",
+        "|---|---|---|---|---|" + "---|" * len(report.sources) + "---|",
     ]
     for p in report.parks:
         bad_sources = p.sources_below_threshold(report.sources)
@@ -227,6 +296,7 @@ def render_report(report: HealthReport) -> str:
             flag = ""
         cells = [
             p.park.name,
+            (p.day or report.day).isoformat(),
             str(len(p.expected)),
             str(len(p.received_any)),
             _fmt_pct(p.completeness),
@@ -246,8 +316,9 @@ def render_report(report: HealthReport) -> str:
             )
     lines += [
         "",
-        "Expected = 15-minute poll slots inside the park's operating window (default 08:00-23:00 "
-        "local). Received = parsed snapshot files in storage for that slot. A park counts a slot "
+        "Expected = 15-minute poll slots inside the park's operating window: the default "
+        "08:00-23:00 local, or the published opening hours +/- 1 hour where they reach further. "
+        "Received = parsed snapshot files in storage for that slot. A park counts a slot "
         "as received if either source stored it. Generated by `ops-index health`.",
     ]
     return "\n".join(lines) + "\n"

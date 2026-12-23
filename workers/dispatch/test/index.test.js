@@ -50,8 +50,8 @@ async function captureConsole(fn) {
 
 // 1. cron string -> workflow file ----------------------------------------------------------
 test("each cron string maps to its workflow file", () => {
-  assert.equal(workflowFor("7,22,37,52 6-22 * * *"), "collect.yml");
-  assert.equal(workflowFor("17 7 * * *"), "health.yml");
+  assert.equal(workflowFor("7,22,37,52 * * * *"), "collect.yml");
+  assert.equal(workflowFor("17 8 * * *"), "health.yml");
   assert.equal(workflowFor("47 5 * * *"), "schedules.yml");
 });
 
@@ -194,7 +194,7 @@ test("an unknown cron string throws and makes no request", async () => {
 });
 
 test("workflowFor does not guess for a near-miss cron string", () => {
-  assert.throws(() => workflowFor("7,22,37,52 7-22 * * *"), DispatchError);
+  assert.throws(() => workflowFor("7,22,37,52 6-22 * * *"), DispatchError); // the old schedule
   assert.throws(() => workflowFor(""), DispatchError);
   assert.throws(() => workflowFor(undefined), DispatchError);
 });
@@ -248,7 +248,7 @@ test("the token never appears in console output on success or failure", async ()
     for (const response of [reply(204), reply(401, { message: TOKEN })]) {
       globalThis.fetch = stub(response).fetchImpl;
       const lines = await captureConsole(async () => {
-        await worker.scheduled({ cron: "17 7 * * *" }, ENV, {}).catch(() => {});
+        await worker.scheduled({ cron: "17 8 * * *" }, ENV, {}).catch(() => {});
       });
       assert.ok(lines.length > 0 || response.status !== 204, "success should log one line");
       assert.ok(lines.every((line) => !line.includes(TOKEN)), `token leaked: ${lines}`);
@@ -281,7 +281,7 @@ test("scheduled() dispatches the workflow for its cron", async () => {
   const previous = globalThis.fetch;
   globalThis.fetch = fetchImpl;
   try {
-    await captureConsole(() => worker.scheduled({ cron: "17 7 * * *" }, ENV, {}));
+    await captureConsole(() => worker.scheduled({ cron: "17 8 * * *" }, ENV, {}));
   } finally {
     globalThis.fetch = previous;
   }

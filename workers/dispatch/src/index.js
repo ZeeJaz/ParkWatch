@@ -17,8 +17,8 @@
 
 /** Cron expression (as in wrangler.toml) -> workflow file to dispatch. */
 export const SCHEDULES = Object.freeze({
-  "7,22,37,52 6-22 * * *": "collect.yml",
-  "17 7 * * *": "health.yml",
+  "7,22,37,52 * * * *": "collect.yml",
+  "17 8 * * *": "health.yml",
   "47 5 * * *": "schedules.yml",
 });
 
